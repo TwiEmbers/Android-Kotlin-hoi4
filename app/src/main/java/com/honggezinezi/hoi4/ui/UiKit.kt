@@ -1,0 +1,168 @@
+package com.honggezinezi.hoi4.ui
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Pixmap
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.BitmapFont
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.ui.TextField
+import com.badlogic.gdx.graphics.g2d.NinePatch
+import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
+import com.honggezinezi.hoi4.GAME_CHARS
+
+class Fonts {
+    val huge: BitmapFont
+    val title: BitmapFont
+    val ui: BitmapFont
+    val small: BitmapFont
+    val tiny: BitmapFont
+    val map: BitmapFont
+    val mapName: BitmapFont
+    private val all: List<BitmapFont>
+
+    init {
+        val generator = FreeTypeFontGenerator(Gdx.files.internal("fonts/ui.otf"))
+        fun make(size: Int): BitmapFont {
+            val parameter = FreeTypeFontGenerator.FreeTypeFontParameter()
+            parameter.size = size
+            parameter.characters = GAME_CHARS
+            parameter.incremental = false
+            parameter.minFilter = Texture.TextureFilter.Linear
+            parameter.magFilter = Texture.TextureFilter.Linear
+            parameter.hinting = FreeTypeFontGenerator.Hinting.AutoMedium
+            return generator.generateFont(parameter)
+        }
+        huge = make(64)
+        title = make(34)
+        ui = make(24)
+        small = make(19)
+        tiny = make(16)
+        map = make(15)
+        mapName = make(12)
+        generator.dispose()
+        all = listOf(huge, title, ui, small, tiny, map, mapName)
+    }
+
+    fun dispose() {
+        for (f in all) f.dispose()
+    }
+}
+
+class UiKit(val fonts: Fonts) {
+    private val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888).apply {
+        setColor(Color.WHITE)
+        fill()
+    }
+    private val whiteTexture = Texture(pixmap).apply { pixmap.dispose() }
+    private val textures = mutableListOf<Texture>()
+
+    val panel = Color(0.06f, 0.08f, 0.10f, 0.93f)
+    val panelLight = Color(0.11f, 0.14f, 0.16f, 0.95f)
+    val accent = Color(0.80f, 0.66f, 0.38f, 1f)
+    val text = Color(0.93f, 0.91f, 0.86f, 1f)
+    val muted = Color(0.65f, 0.67f, 0.66f, 1f)
+    val good = Color(0.62f, 0.84f, 0.55f, 1f)
+    val bad = Color(0.90f, 0.45f, 0.40f, 1f)
+    val buttonText = Color(0.94f, 0.92f, 0.86f, 1f)
+
+    private fun loadTexture(path: String): Texture {
+        val texture = Texture(Gdx.files.internal(path))
+        texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
+        textures.add(texture)
+        return texture
+    }
+
+    private fun nine(path: String, slice: Int = 14): NinePatchDrawable {
+        val texture = loadTexture(path)
+        return NinePatchDrawable(NinePatch(texture, slice, slice, slice, slice))
+    }
+
+    // ---- 贴图面板与按钮
+    val panelNine: NinePatchDrawable = nine("ui/panel.png", 24)
+    val panelModalNine: NinePatchDrawable = nine("ui/panel_modal.png", 24)
+    val topBarNine: NinePatchDrawable = nine("ui/topbar.png", 18)
+    val bottomBarNine: NinePatchDrawable = nine("ui/bottombar.png", 18)
+    private val buttonUp: NinePatchDrawable = nine("ui/button_up.png", 16)
+    private val buttonOver: NinePatchDrawable = nine("ui/button_over.png", 16)
+    private val buttonDown: NinePatchDrawable = nine("ui/button_down.png", 16)
+    private val buttonChecked: NinePatchDrawable = nine("ui/button_checked.png", 16)
+    private val buttonDisabled: NinePatchDrawable = nine("ui/button_disabled.png", 16)
+
+    // ---- 地图、图标、菜单背景
+    val oceanTexture: Texture = loadTexture("map/ocean.png")
+    val terrainMapTexture: Texture = loadTexture("map/terrain_map.png")
+    val infantryIcon: Texture = loadTexture("ui/unit_inf.png")
+    val armorIcon: Texture = loadTexture("ui/unit_armor.png")
+    val battleIcon: Texture = loadTexture("ui/battle.png")
+    val counterInfantry: Texture = loadTexture("ui/counter_inf.png")
+    val counterArmor: Texture = loadTexture("ui/counter_armor.png")
+    val menuBackground: Drawable = TextureRegionDrawable(TextureRegion(loadTexture("ui/menu_bg.png")))
+    val crest: Drawable = TextureRegionDrawable(TextureRegion(loadTexture("ui/crest.png")))
+    val titlePlaque: Drawable = TextureRegionDrawable(TextureRegion(loadTexture("ui/title_plaque.png")))
+
+    // ---- 国旗
+    private val flagTextures = HashMap<String, Texture>()
+
+    init {
+        val tags = listOf(
+            "GER", "FRA", "ENG", "SOV", "ITA", "POL", "SPA", "POR", "IRE", "NET", "BEL", "DEN",
+            "NOR", "SWE", "FIN", "CZE", "AUT", "HUN", "YUG", "ROM", "BUL", "GRE", "TUR", "BAL",
+            "SWI", "ALB"
+        )
+        for (tag in tags) {
+            try {
+                flagTextures[tag] = loadTexture("flags/$tag.png")
+            } catch (e: Exception) {
+                // 缺少某面旗帜时使用纯色代替
+            }
+        }
+    }
+
+    fun flagDrawable(tag: String): Drawable? =
+        flagTextures[tag]?.let { TextureRegionDrawable(TextureRegion(it)) }
+
+    fun drawable(color: Color): Drawable =
+        TextureRegionDrawable(TextureRegion(whiteTexture)).tint(color)
+
+    fun labelStyle(font: BitmapFont, color: Color = text): Label.LabelStyle =
+        Label.LabelStyle(font, color)
+
+    private fun makeButtonStyle(font: BitmapFont): TextButton.TextButtonStyle {
+        val style = TextButton.TextButtonStyle()
+        style.font = font
+        style.fontColor = buttonText
+        style.checkedFontColor = Color(1f, 0.92f, 0.70f, 1f)
+        style.disabledFontColor = muted
+        style.up = buttonUp
+        style.over = buttonOver
+        style.down = buttonDown
+        style.checked = buttonChecked
+        style.disabled = buttonDisabled
+        return style
+    }
+
+    val normalButton: TextButton.TextButtonStyle = makeButtonStyle(fonts.small)
+    val tinyButton: TextButton.TextButtonStyle = makeButtonStyle(fonts.tiny)
+
+    val textFieldStyle: TextField.TextFieldStyle = TextField.TextFieldStyle().apply {
+        font = fonts.tiny
+        fontColor = text
+        cursor = drawable(accent)
+        selection = drawable(Color(accent.r, accent.g, accent.b, 0.35f))
+        background = drawable(Color(0.035f, 0.045f, 0.055f, 0.96f))
+        messageFont = fonts.tiny
+        messageFontColor = muted
+    }
+
+    fun dispose() {
+        for (t in textures) t.dispose()
+        textures.clear()
+        whiteTexture.dispose()
+    }
+}
