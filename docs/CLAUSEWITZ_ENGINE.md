@@ -70,3 +70,17 @@ gfx/
 
 首批只需要核心 UI 组：顶层 + `topbar` + `counters` + `focusview` + `decisionview` + `mapicons`（约 800 张），
 后续再按需加 `ideas`、`goals`、`decisions`、`technologies` 图标。
+
+## 官方世界内容层（已接入数据层）
+
+- `tools/build_official_world.py` 从 `map/definition.csv`、`history/states`、`common/countries`、`common/country_tags`、`history/countries` 和中文 `localisation` 生成：
+  - `hoi4_world/countries.tsv.gz`：364 个国家标签、中文名、颜色、首都州、州数/核心数
+  - `hoi4_world/states.tsv.gz`：1,081 个州、中文名、所有者、核心、类别、地形、胜利点、省份列表
+  - `hoi4_world/provinces.tsv.gz`：13,413 个省份、所属州、所有者、地形、类型、胜利点
+- `OfficialWorld.kt` 在 Kotlin 中加载上述数据，并提供 `toScriptWorld()`：
+  - 把全部国家和州灌入触发器/效果运行时
+  - 自检可执行 `GER = { owns_state = 64 }` 验证国家-州-触发器联动
+- `OfficialResourcesScreen` 会显示官方世界数据统计与联动自检结果
+- `OfficialMapScreen` 顶部显示 13,413 省 / 1,081 州 / 90 个有领土国家 / 364 个国家标签，并在省份信息中显示州核心与类别
+
+当前边界：官方世界已经进入数据层和查看器，但主战役玩法（经济、军队、AI、存档）仍使用 Android 友好 Mod；把官方州级玩法接入主循环是下一步。

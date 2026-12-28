@@ -16,6 +16,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.honggezinezi.hoi4.Hoi4Game
 import com.honggezinezi.hoi4.game.Clausewitz
 import com.honggezinezi.hoi4.game.EffectExecutor
+import com.honggezinezi.hoi4.game.OfficialWorld
 import com.honggezinezi.hoi4.game.ScriptLibrary
 import com.honggezinezi.hoi4.game.ScriptScope
 import com.honggezinezi.hoi4.game.ScriptWorld
@@ -82,6 +83,7 @@ class OfficialResourcesScreen(private val game: Hoi4Game) : ScreenAdapter() {
             sb.append("未找到已内置的官方资源包。\n\n")
         }
         sb.append("当前引擎移植进度：\n")
+        sb.append(officialWorldStatus()).append("\n\n")
         sb.append("✓ 官方地图查看器（省份查询、鼠标/触屏操作）\n")
         sb.append("✓ 原版文本资料库（事件 / 国策 / 决议）\n")
         sb.append("✓ Clausewitz 脚本语法解析器\n")
@@ -91,6 +93,26 @@ class OfficialResourcesScreen(private val game: Hoi4Game) : ScreenAdapter() {
         sb.append("○ 官方世界主战役：尚未完成\n\n")
         sb.append("官方原版数据当前只用于查看与解析测试；主战役仍是 Android 友好 Mod。")
         return sb.toString()
+    }
+
+    private fun officialWorldStatus(): String {
+        return try {
+            val world = OfficialWorld.load()
+            val scriptWorld = world.toScriptWorld()
+            val triggers = TriggerEvaluator(ScriptLibrary())
+            val ownsBerlin = triggers.evaluate(
+                Clausewitz.parse("GER = { owns_state = 64 }"),
+                ScriptScope(
+                    scriptWorld, scriptWorld.country("GER"), null,
+                    scriptWorld.country("GER"), null
+                )
+            )
+            "官方世界数据：${world.countries.size} 个国家标签 / ${world.owners.size} 个有领土国家 / " +
+                "${world.states.size} 个州 / ${world.provinces.size} 个省份\n" +
+                "官方国家-州-解释器联动自检：" + if (ownsBerlin) "通过" else "未通过"
+        } catch (e: Exception) {
+            "官方世界数据：加载失败（${e.message ?: "未知错误"}）"
+        }
     }
 
     /** 在手机上直接跑一段合成的 trigger/effect 脚本，确认解释器核心可用。 */

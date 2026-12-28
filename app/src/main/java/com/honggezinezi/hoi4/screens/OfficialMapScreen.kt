@@ -20,6 +20,7 @@ import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.honggezinezi.hoi4.Hoi4Game
 import com.honggezinezi.hoi4.SafeArea
+import com.honggezinezi.hoi4.game.OfficialWorld
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.zip.GZIPInputStream
@@ -50,6 +51,7 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val provinces = HashMap<Int, ProvinceInfo>()
     private var viewReady = false
     private var mapAspect = 2048f / 745f
+    private val officialWorld = try { OfficialWorld.load() } catch (e: Exception) { null }
 
     private class ProvinceInfo(
         val id: Int,
@@ -85,8 +87,11 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
 
         title = Label("原版地图预览", ui.labelStyle(fonts.ui, ui.accent))
         root.addActor(title)
+        val counts = officialWorld?.let {
+            "${it.provinces.size} 省 / ${it.states.size} 州 / ${it.owners.size} 个有领土国家 / ${it.countries.size} 个国家标签"
+        } ?: "地图数据"
         subtitle = Label(
-            "来自正版《钢铁雄心4》的地图、州与国家数据 · 当前仅用于查看",
+            "正版世界数据：$counts · 当前为查看器，完整战役引擎仍在接入",
             ui.labelStyle(fonts.tiny, ui.muted)
         )
         root.addActor(subtitle)
@@ -314,9 +319,13 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
             else -> info.type
         }
         val owner = if (info.owner.isBlank()) "无主" else "${info.ownerName}（${info.owner}）"
+        val state = officialWorld?.states?.get(info.stateId)
+        val extra = if (state != null) {
+            "  ·  州类别：${state.category}  ·  核心：${state.cores.joinToString("/")}"
+        } else ""
         infoLabel.setText(
             "省份 #${info.id}  ·  州：${info.stateName}（#${info.stateId}）  ·  所有者：$owner\n" +
-                "地形：$terrain  ·  类型：$type  ·  胜利点：${info.vp}"
+                "地形：$terrain  ·  类型：$type  ·  胜利点：${info.vp}$extra"
         )
     }
 
