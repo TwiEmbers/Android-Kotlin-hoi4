@@ -53,6 +53,14 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
     private var selectedProvince: Int? = engine.player.capitalProvinceId
     private var fitZoom = 1f
     private var lastSafeKey = ""
+    private var showRightPanel = false
+    private lateinit var rightToggle: TextButton
+    private lateinit var zoomOutButton: TextButton
+    private lateinit var zoomInButton: TextButton
+    private lateinit var zoomResetButton: TextButton
+    private var lastTapTime = 0L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
 
     private lateinit var topBar: Image
     private lateinit var topAccent: Image
@@ -399,6 +407,19 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
             ui.labelStyle(fonts.tiny, ui.muted),
             0f, 0f, 220f, 76f, Align.topLeft
         ).apply { setWrap(true) }
+
+        rightToggle = addButton("指令", ui.tinyButton, 0f, 0f, 64f, 32f) {
+            toggleRightPanel()
+        }
+        zoomOutButton = addButton("-", ui.tinyButton, 0f, 0f, 42f, 36f) {
+            zoomAt(stage.viewport.worldWidth / 2f, stage.viewport.worldHeight / 2f, 0.8f)
+        }
+        zoomInButton = addButton("+", ui.tinyButton, 0f, 0f, 42f, 36f) {
+            zoomAt(stage.viewport.worldWidth / 2f, stage.viewport.worldHeight / 2f, 1.25f)
+        }
+        zoomResetButton = addButton("复位", ui.tinyButton, 0f, 0f, 64f, 36f) {
+            fitMapToVisibleArea()
+        }
 
         // 底栏
         bottomPanel = addDrawableImage(0f, 0f, 1f, 1f, ui.bottomBarNine)
@@ -1987,13 +2008,32 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         queueLabel.setBounds(panelX + 10f, by - 22f, rightW - 20f, 26f)
         objectiveLabel.setBounds(panelX + 10f, safeB + 84f, rightW - 20f, 58f)
         helpLabel.setBounds(panelX + 10f, safeB + 146f, rightW - 20f, 68f)
+        rightPanel.isVisible = showRightPanel
+        rightAccent.isVisible = showRightPanel
+        rightCrest.isVisible = showRightPanel
+        rightTitle.isVisible = showRightPanel
+        for (b in rightButtons) b.isVisible = showRightPanel
+        queueLabel.isVisible = showRightPanel
+        objectiveLabel.isVisible = showRightPanel
+        helpLabel.isVisible = showRightPanel
+        if (showRightPanel) {
+            rightToggle.setText("收起")
+            rightToggle.setBounds(panelX + rightW - 66f, panelTop - 36f, 58f, 28f)
+        } else {
+            rightToggle.setText("指令")
+            rightToggle.setBounds(W - safeR - 72f, topBase - topH - 40f, 64f, 32f)
+        }
+        val mapControlY = safeB + bottomH + 8f
+        zoomOutButton.setBounds(safeL + 12f, mapControlY, 42f, 36f)
+        zoomInButton.setBounds(safeL + 58f, mapControlY, 42f, 36f)
+        zoomResetButton.setBounds(safeL + 104f, mapControlY, 64f, 36f)
 
         val overW = 520f
         val overH = 150f
         gameOverPanel.setBounds((W - overW) / 2f, (H - overH) / 2f, overW, overH)
         gameOverLabel.setBounds((W - overW) / 2f, (H - overH) / 2f, overW, overH)
 
-        val bottomW = max(200f, W - safeR - rightW)
+        val bottomW = max(200f, W - safeR - (if (showRightPanel) rightW else 0f))
         bottomPanel.setBounds(0f, 0f, bottomW, bottomH + safeB)
         bottomAccent.setBounds(0f, safeB + 90f, bottomW, 2f)
         provinceFlag.setBounds(safeL + 12f, safeB + 55f, 34f, 21f)
@@ -2137,12 +2177,13 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         val H = stage.viewport.worldHeight
         val safe = safeInsets()
         val visLeft = safe[0]
-        val visRight = W - safe[1] - 240f
+        val rightReserve = if (showRightPanel) 240f else 0f
+        val visRight = W - safe[1] - rightReserve
         val visBottom = safe[3] + 92f
         val visTop = H - safe[2] - 56f
         val visW = max(200f, visRight - visLeft)
         val visH = max(200f, visTop - visBottom)
-        fitZoom = max(1000f * 1.04f / visW, 640f * 1.04f / visH)
+        fitZoom = max(1000f * 1.01f / visW, 640f * 1.01f / visH)
         mapCamera.zoom = fitZoom
         val visCx = (visLeft + visRight) / 2f
         val visCy = (visBottom + visTop) / 2f
@@ -2276,6 +2317,26 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         mapCamera.position.y = mapCamera.position.y.coerceIn(0f, 640f)
     }
 
+    private fun toggleRightPanel() {
+        showRightPanel = !showRightPanel
+        game.sounds.play("click")
+        layoutHud()
+        fitMapToVisibleArea()
+    }
+
+    /** 以屏幕坐标为锚点缩放地图；factor > 1 放大。 */
+    private fun zoomAt(sx: Float, sy: Float, factor: Float) {
+        val before = worldAt(sx, sy)
+        val nextZoom = (mapCamera.zoom / factor).coerceIn(fitZoom * 0.7f, 3f)
+        if (nextZoom == mapCamera.zoom) return
+        mapCamera.zoom = nextZoom
+        mapCamera.update()
+        val after = worldAt(sx, sy)
+        mapCamera.position.add(before.x - after.x, before.y - after.y, 0f)
+        clampCamera()
+        mapCamera.update()
+    }
+
     private fun hasPlayerDivisions(provinceId: Int): Boolean =
         engine.divisions.any {
             it.isAlive && it.owner == engine.playerTag && it.province == provinceId &&
@@ -2347,7 +2408,7 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
                 }
             } else {
                 if (!dragging &&
-                    hypot((screenX - downX).toDouble(), (screenY - downY).toDouble()) > 18.0
+                    hypot((screenX - downX).toDouble(), (screenY - downY).toDouble()) > 14.0
                 ) dragging = true
                 if (dragging) {
                     val wOld = worldAt(prev.x, prev.y)
@@ -2366,7 +2427,20 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
             if (pointers.isEmpty()) {
                 val duration = System.currentTimeMillis() - downTime
                 if (!dragging && !multiTouch && duration < 500L) {
-                    handleTap(screenX.toFloat(), screenY.toFloat())
+                    val sx = screenX.toFloat()
+                    val sy = screenY.toFloat()
+                    val now = System.currentTimeMillis()
+                    val doubleTap = now - lastTapTime in 0L..320L &&
+                        hypot((sx - lastTapX).toDouble(), (sy - lastTapY).toDouble()) < 48.0
+                    if (doubleTap) {
+                        lastTapTime = 0L
+                        zoomAt(sx, sy, 1.6f)
+                    } else {
+                        lastTapTime = now
+                        lastTapX = sx
+                        lastTapY = sy
+                        handleTap(sx, sy)
+                    }
                 }
                 dragging = false
                 multiTouch = false

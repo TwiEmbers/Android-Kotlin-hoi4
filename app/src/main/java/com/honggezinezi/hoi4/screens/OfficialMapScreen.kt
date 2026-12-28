@@ -43,6 +43,9 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val subtitle: Label
     private val infoLabel: Label
     private val backButton: TextButton
+    private val zoomOutButton: TextButton
+    private val zoomInButton: TextButton
+    private val zoomResetButton: TextButton
     private val lookup: Pixmap
     private val provinces = HashMap<Int, ProvinceInfo>()
     private var viewReady = false
@@ -98,6 +101,30 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
             }
         })
         root.addActor(backButton)
+        zoomOutButton = TextButton("-", ui.tinyButton)
+        zoomOutButton.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.sounds.play("click")
+                zoomAt(stage.viewport.worldWidth / 2f, stage.viewport.worldHeight / 2f, 0.8f)
+            }
+        })
+        root.addActor(zoomOutButton)
+        zoomInButton = TextButton("+", ui.tinyButton)
+        zoomInButton.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.sounds.play("click")
+                zoomAt(stage.viewport.worldWidth / 2f, stage.viewport.worldHeight / 2f, 1.25f)
+            }
+        })
+        root.addActor(zoomInButton)
+        zoomResetButton = TextButton("复位", ui.tinyButton)
+        zoomResetButton.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.sounds.play("click")
+                resetView()
+            }
+        })
+        root.addActor(zoomResetButton)
         infoLabel = Label(
             "点击地图上的省份查看所属州、国家和胜利点；单指拖动，双指缩放。",
             ui.labelStyle(fonts.small, ui.text)
@@ -195,6 +222,10 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
         title.setBounds(safe[0] + 92f, H - safe[2] - 42f, 220f, 32f)
         subtitle.setBounds(safe[0] + 300f, H - safe[2] - 38f, W - safe[0] - safe[1] - 330f, 26f)
         infoLabel.setBounds(safe[0] + 18f, 18f, W - safe[0] - safe[1] - 36f, 60f)
+        val controlY = safe[3] + 84f + 10f
+        zoomOutButton.setBounds(safe[0] + 12f, controlY, 42f, 34f)
+        zoomInButton.setBounds(safe[0] + 58f, controlY, 42f, 34f)
+        zoomResetButton.setBounds(safe[0] + 104f, controlY, 64f, 34f)
         if (!viewReady) resetView()
     }
 
