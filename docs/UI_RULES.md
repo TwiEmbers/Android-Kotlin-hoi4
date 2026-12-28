@@ -19,6 +19,7 @@
 - 底部州标题条：`province_header.dds`
 - 地图部队计数牌：`onmap_unit_counter.dds`、`onmap_unit_counter_selected.dds`、`counters/divisions_small/onmap_unit_infantry_icon.dds`
 - 外交面板：`diplo_action_imp_relations_bg.dds`
+- 集团军 / 集团军群牌：`theatre_army_group.dds`、`theatre_army_group_selected.dds`、`theatre_selection_background.dds`
 - 地图：官方 `map/provinces.bmp`、`heightmap.bmp` 等生成的高清政治地图
 
 ## 尚未搬运、后续需要的资源

@@ -4,6 +4,19 @@ import java.util.Random
 import kotlin.math.max
 import kotlin.math.min
 
+class OfficialArmyGroup(val id: Int, val owner: String, val name: String) {
+    val armyIds = mutableListOf<Int>()
+}
+
+class OfficialArmy(
+    val id: Int,
+    val owner: String,
+    val name: String,
+    val groupId: Int
+) {
+    val states = mutableSetOf<Int>()
+}
+
 /**
  * 官方世界的最小可玩战役内核：1,081 个州、全部国家、州级征兵/移动/战斗/AI/日期。
  * 这是官方世界玩法第一版，后续再接经济、事件和国策。
@@ -19,6 +32,11 @@ class OfficialCampaign(
     val politicalPower = HashMap<String, Int>()
     val manpower = HashMap<String, Int>()
     val wars = HashSet<String>()
+    val armyGroups = HashMap<Int, OfficialArmyGroup>()
+    val fieldArmies = HashMap<Int, OfficialArmy>()
+    val stateArmy = HashMap<Int, Int>()
+    private var nextGroupId = 1
+    private var nextArmyId = 1
 
     var year = 1936
         private set
@@ -46,6 +64,19 @@ class OfficialCampaign(
             politicalPower[tag] = 50
             manpower[tag] = world.states.values.count { it.owner == tag } * 10000
         }
+        // 每国一个集团军群，按州数拆成 24 州一个集团军
+        for (tag in world.owners) {
+            val group = OfficialArmyGroup(nextGroupId++, tag, "第1集团军群")
+            armyGroups[group.id] = group
+            val owned = world.states.values.filter { it.owner == tag }.map { it.id }.sorted()
+            owned.chunked(24).forEachIndexed { index, ids ->
+                val army = OfficialArmy(nextArmyId++, tag, "第${index + 1}集团军", group.id)
+                army.states.addAll(ids)
+                fieldArmies[army.id] = army
+                group.armyIds.add(army.id)
+                for (sid in ids) stateArmy[sid] = army.id
+            }
+        }
     }
 
     fun dateLabel(): String = "${year}年${month}月${day}日"
@@ -62,6 +93,48 @@ class OfficialCampaign(
 
     fun totalDivisions(tag: String): Int =
         owners.entries.filter { it.value == tag }.sumOf { armies[it.key] ?: 0 }
+
+    fun armyDivisions(armyId: Int): Int {
+        val army = fieldArmies[armyId] ?: return 0
+        return army.states.sumOf { sid -> if (ownerOf(sid) == army.owner) armyOf(sid) else 0 }
+    }
+
+    fun armyGroupDivisions(groupId: Int): Int {
+        val group = armyGroups[groupId] ?: return 0
+        return group.armyIds.sumOf { armyDivisions(it) }
+    }
+
+    private fun assignCapturedState(owner: String, stateId: Int, fromState: Int) {
+        if (owner.isEmpty()) return
+        val group = armyGroups.values.firstOrNull { it.owner == owner } ?: return
+        val army = stateArmy[fromState]?.let { fieldArmies[it] }?.takeIf { it.owner == owner }
+            ?: group.armyIds.firstOrNull()?.let { fieldArmies[it] }
+            ?: return
+        army.states.add(stateId)
+        stateArmy[stateId] = army.id
+    }
+
+    /** 命令一个集团军向目标州进攻/移动：只有与目标相邻的部队执行。 */
+    fun orderArmy(armyId: Int, target: Int): Int {
+        val army = fieldArmies[armyId] ?: return 0
+        if (army.owner != playerTag) return 0
+        var acted = 0
+        for (sid in army.states.toList()) {
+            if (ownerOf(sid) != army.owner) continue
+            if (armyOf(sid) <= 0) continue
+            if (!neighbors(sid).contains(target)) continue
+            if (moveOrAttack(sid, target)) acted++
+        }
+        return acted
+    }
+
+    fun orderArmyGroup(groupId: Int, target: Int): Int {
+        val group = armyGroups[groupId] ?: return 0
+        if (group.owner != playerTag) return 0
+        var acted = 0
+        for (aid in group.armyIds) acted += orderArmy(aid, target)
+        return acted
+    }
 
     fun stateName(stateId: Int): String = world.states[stateId]?.name ?: "州 #$stateId"
 
@@ -135,6 +208,7 @@ class OfficialCampaign(
             owners[to] = attacker
             armies[to] = max(1, atk - 1)
             armies[from] = 0
+            assignCapturedState(attacker, to, from)
             return "${countryName(attacker)} 占领 ${stateName(to)}"
         }
         val atkPower = atk * (0.8f + random.nextFloat() * 0.5f)
@@ -144,6 +218,7 @@ class OfficialCampaign(
             owners[to] = attacker
             armies[to] = survivors
             armies[from] = 0
+            assignCapturedState(attacker, to, from)
             return "${countryName(attacker)} 攻占 ${stateName(to)}（剩余 $survivors 个师）"
         }
         val newAtk = max(1, atk - max(1, (def * 0.35f).toInt()))

@@ -38,6 +38,9 @@ FILES = {
     "onmap_unit_counter_selected.dds": ("unit_counter_selected.png", None),
     "counters/divisions_small/onmap_unit_infantry_icon.dds": ("unit_infantry_icon.png", None),
     "diplo_action_imp_relations_bg.dds": ("diplo_panel.png", None),
+    "theatre_army_group.dds": ("army_group_badge.png", None),
+    "theatre_army_group_selected.dds": ("army_group_badge_selected.png", None),
+    "theatre_selection_background.dds": ("army_card_bg.png", None),
 }
 
 

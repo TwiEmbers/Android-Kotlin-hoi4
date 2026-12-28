@@ -43,20 +43,15 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val world = OfficialWorld.load()
     private val background = Image(ui.drawable(Color(0.02f, 0.025f, 0.03f, 1f)))
     private val topBar = Image(ui.officialTopbarDrawable ?: ui.topBarNine)
-    private val bottomBar = Image(ui.officialBottomBarDrawable ?: ui.bottomBarNine)
     private val mapImage: Image
     private val lookup: Pixmap
     private val marker = Image(ui.drawable(Color(1f, 0.83f, 0.25f, 0.9f)))
     private val unitLayer = UnitLayer()
-    private val provinceHeaderImage = Image(
-        ui.officialProvinceHeader ?: ui.drawable(Color(0.08f, 0.09f, 0.08f, 0.85f))
-    )
 
     private val topLabel: Label
     private val statIcons = mutableListOf<Image?>()
     private val statLabels = mutableListOf<Label>()
     private val infoLabel: Label
-    private val stateHeaderLabel: Label
     private val backButton: TextButton
     private val recruitButton: TextButton
     private val actionButton: TextButton
@@ -85,6 +80,22 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val declareButton: TextButton
     private val diploCloseButton: TextButton
     private var diploTag: String? = null
+
+    private val formationGroup = Group()
+    private val formationCards = mutableListOf<FormationCard>()
+    private var selectedFormationType = 0 // 1 = 集团军群，2 = 集团军
+    private var selectedFormationId = -1
+    private var formationMode = false
+
+    private class FormationCard(
+        val type: Int,
+        val id: Int,
+        val card: Group,
+        val background: Image,
+        val badge: Image,
+        val nameLabel: Label,
+        val countLabel: Label
+    )
 
     private var mapAspect = 2048f / 744f
     private var viewReady = false
@@ -119,9 +130,7 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         unitLayer.touchable = Touchable.disabled
         root.addActor(unitLayer)
         topBar.touchable = Touchable.enabled
-        bottomBar.touchable = Touchable.enabled
         root.addActor(topBar)
-        root.addActor(bottomBar)
 
         backButton = TextButton("返回", ui.tinyButton)
         backButton.addListener(object : ClickListener() {
@@ -229,6 +238,7 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
                 } else {
                     actionMode = !actionMode
                     if (actionMode) {
+                        formationMode = false
                         closeDiplomacy()
                         c.lastMessage = "请点击相邻目标州（再点进军取消）"
                     }
@@ -268,12 +278,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             setAlignment(Align.topLeft)
         }
         root.addActor(infoLabel)
-        provinceHeaderImage.isVisible = false
-        root.addActor(provinceHeaderImage)
-        stateHeaderLabel = Label("", ui.labelStyle(fonts.small, ui.accent))
-        stateHeaderLabel.setAlignment(Align.left)
-        stateHeaderLabel.isVisible = false
-        root.addActor(stateHeaderLabel)
+        formationGroup.isVisible = false
+        root.addActor(formationGroup)
 
         // 国家选择面板
         selectGroup.setSize(1280f, 720f)
@@ -495,11 +501,91 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         selectedState = world.countries[tag]?.capitalState ?: -1
         marker.isVisible = false
         actionMode = false
+        selectedFormationType = 0
+        selectedFormationId = -1
+        formationMode = false
         if (selectedState >= 0) {
             campaign?.lastMessage = "已选择 ${stateOf(selectedState)}，点击地图上的州进行操作"
         }
+        buildFormationCards()
         resetMapFit()
         layoutHud()
+    }
+
+    private fun buildFormationCards() {
+        val c = campaign ?: return
+        formationGroup.clearChildren()
+        formationCards.clear()
+        val badgeDrawable = ui.officialArmyGroupBadge ?: ui.drawable(Color(0.25f, 0.2f, 0.12f, 1f))
+        val cardBgDrawable = ui.officialArmyCardBg ?: ui.panelNine
+        for (group in c.armyGroups.values.filter { it.owner == c.playerTag }.sortedBy { it.id }) {
+            formationCards.add(makeFormationCard(1, group.id, group.name, badgeDrawable, cardBgDrawable))
+            for (army in c.fieldArmies.values.filter { it.owner == c.playerTag && it.groupId == group.id }.sortedBy { it.id }) {
+                formationCards.add(makeFormationCard(2, army.id, army.name, badgeDrawable, cardBgDrawable))
+            }
+        }
+        formationGroup.isVisible = started
+    }
+
+    private fun makeFormationCard(
+        type: Int,
+        id: Int,
+        name: String,
+        badgeDrawable: Drawable,
+        cardBgDrawable: Drawable
+    ): FormationCard {
+        val card = Group()
+        val bg = Image(cardBgDrawable)
+        bg.touchable = Touchable.enabled
+        bg.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.sounds.play("click")
+                selectFormation(type, id)
+            }
+        })
+        card.addActor(bg)
+        val badge = Image(badgeDrawable)
+        badge.touchable = Touchable.disabled
+        card.addActor(badge)
+        val nameLabel = Label(name, ui.labelStyle(fonts.tiny, ui.text))
+        nameLabel.touchable = Touchable.disabled
+        card.addActor(nameLabel)
+        val countLabel = Label("", ui.labelStyle(fonts.tiny, ui.accent))
+        countLabel.touchable = Touchable.disabled
+        card.addActor(countLabel)
+        formationGroup.addActor(card)
+        return FormationCard(type, id, card, bg, badge, nameLabel, countLabel)
+    }
+
+    private fun selectFormation(type: Int, id: Int) {
+        val c = campaign ?: return
+        if (selectedFormationType == type && selectedFormationId == id && formationMode) {
+            formationMode = false
+            c.lastMessage = "已取消集团军命令"
+        } else {
+            selectedFormationType = type
+            selectedFormationId = id
+            formationMode = true
+            actionMode = false
+            closeDiplomacy()
+            c.lastMessage = if (type == 1) "已选择集团军群，点击相邻目标州进军"
+            else "已选择集团军，点击相邻目标州进军"
+        }
+        updateHud()
+    }
+
+    private fun updateFormationCards() {
+        val c = campaign ?: return
+        val normal = ui.officialArmyGroupBadge ?: return
+        val selected = ui.officialArmyGroupBadgeSelected ?: normal
+        for (card in formationCards) {
+            val isSelected = card.type == selectedFormationType && card.id == selectedFormationId &&
+                formationMode
+            card.badge.setDrawable(if (isSelected) selected else normal)
+            card.nameLabel.color = if (isSelected) ui.accent else ui.text
+            val count = if (card.type == 1) c.armyGroupDivisions(card.id) else c.armyDivisions(card.id)
+            card.countLabel.setText("$count 师")
+        }
     }
 
     private fun stateOf(stateId: Int): String {
@@ -525,14 +611,15 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val H = stage.viewport.worldHeight
         val safe = safeInsets()
         val availW = W - safe[0] - safe[1] - 24f
-        val availH = H - safe[2] - 60f - 190f
+        val reserve = 154f + safe[3]
+        val availH = H - safe[2] - 56f - reserve - 10f
         var w = availW
         var h = w / mapAspect
         if (h > availH) {
             h = availH
             w = h * mapAspect
         }
-        mapImage.setBounds((W - w) / 2f, 154f + safe[3] + (availH - h) / 2f, w, h)
+        mapImage.setBounds((W - w) / 2f, reserve + 8f + (availH - h) / 2f, w, h)
         viewReady = true
         updateMarker()
     }
@@ -602,6 +689,28 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         }
         val c = campaign ?: return
 
+        if (formationMode) {
+            val targetOwner = c.ownerOf(stateId)
+            if (targetOwner.isNotEmpty() && targetOwner != c.playerTag &&
+                !c.atWar(c.playerTag, targetOwner)
+            ) {
+                c.lastMessage = "需要先向 ${c.countryName(targetOwner)} 宣战"
+            } else {
+                val acted = when (selectedFormationType) {
+                    1 -> c.orderArmyGroup(selectedFormationId, stateId)
+                    2 -> c.orderArmy(selectedFormationId, stateId)
+                    else -> 0
+                }
+                c.lastMessage = if (acted > 0) "集团军命令已下达（目标：${stateOf(stateId)}）"
+                else "没有与该州相邻的部队"
+            }
+            formationMode = false
+            actionMode = false
+            selectedState = stateId
+            closeDiplomacy()
+            updateHud()
+            return
+        }
         if (actionMode && selectedState >= 0 && stateId != selectedState &&
             c.neighbors(selectedState).contains(stateId)
         ) {
@@ -627,8 +736,6 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         if (!started || c == null) {
             topLabel.setText("官方世界 · 选择国家（1936）")
             for (l in statLabels) l.setText("")
-            provinceHeaderImage.isVisible = false
-            stateHeaderLabel.isVisible = false
             infoLabel.setText(
                 if (selectedCountryTag == null)
                     "点击地图上的国家选择；也可以使用随机国家 / 随机主要国家。"
@@ -641,18 +748,14 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         statLabels.getOrNull(0)?.setText("${c.politicalPower[c.playerTag] ?: 0}")
         statLabels.getOrNull(1)?.setText("${c.manpower[c.playerTag] ?: 0}")
         statLabels.getOrNull(2)?.setText("${c.totalDivisions(c.playerTag)}")
-        provinceHeaderImage.isVisible = true
-        stateHeaderLabel.isVisible = true
         val sb = StringBuilder()
         if (selectedState < 0) {
-            stateHeaderLabel.setText("未选择州")
             sb.append("点击地图上的州；选择己方州后可以征兵或进军。")
         } else {
             val st = world.states[selectedState]
             val owner = c.ownerOf(selectedState)
             val army = c.armyOf(selectedState)
-            stateHeaderLabel.setText(st?.name ?: "州 #$selectedState")
-            sb.append("所有者：${c.countryName(owner)}  ·  驻军 $army 个师")
+            sb.append("${st?.name ?: "州 #$selectedState"}  ·  ${c.countryName(owner)}  ·  驻军 $army 个师")
             if (st != null) sb.append("  ·  胜利点 ${st.vp}")
             sb.append("\n相邻：")
             sb.append(c.neighbors(selectedState).take(8).joinToString("、") { stateOf(it) })
@@ -673,6 +776,7 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             for (i in speedButtons.indices) speedButtons[i]?.setChecked(c.speed == i)
         }
         if (diploTag != null) updateDiploPanel()
+        updateFormationCards()
         actionButton.setText(if (actionMode) "取消进军" else "进军")
     }
 
@@ -681,12 +785,10 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val H = stage.viewport.worldHeight
         val safe = safeInsets()
         val topH = 56f
-        val bottomH = 100f + safe[3]
         root.setSize(W, H)
         background.setBounds(0f, 0f, W, H)
         mapImage.setSize(mapImage.width, mapImage.height)
         topBar.setBounds(0f, H - topH - safe[2], W, topH + safe[2])
-        bottomBar.setBounds(0f, 0f, W, bottomH)
         unitLayer.setBounds(0f, 0f, W, H)
         backButton.setBounds(safe[0] + 12f, H - safe[2] - 44f, 64f, 32f)
         topLabel.setBounds(safe[0] + 86f, H - safe[2] - 44f, 210f, 32f)
@@ -723,19 +825,29 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             speedPauseImage?.isVisible = false
             for (p in speedPips) p.isVisible = false
         }
-        recruitButton.setBounds(safe[0] + 12f, bottomH + 10f, 78f, 38f)
-        actionButton.setBounds(safe[0] + 96f, bottomH + 10f, 104f, 38f)
-        zoomOutButton.setBounds(W - safe[1] - 166f, bottomH + 10f, 40f, 38f)
-        zoomInButton.setBounds(W - safe[1] - 122f, bottomH + 10f, 40f, 38f)
-        zoomResetButton.setBounds(W - safe[1] - 78f, bottomH + 10f, 66f, 38f)
+        recruitButton.setBounds(safe[0] + 12f, safe[3] + 112f, 78f, 36f)
+        actionButton.setBounds(safe[0] + 96f, safe[3] + 112f, 104f, 36f)
+        zoomOutButton.setBounds(W - safe[1] - 166f, safe[3] + 112f, 40f, 36f)
+        zoomInButton.setBounds(W - safe[1] - 122f, safe[3] + 112f, 40f, 36f)
+        zoomResetButton.setBounds(W - safe[1] - 78f, safe[3] + 112f, 66f, 36f)
         recruitButton.isVisible = started
         actionButton.isVisible = started
         zoomOutButton.isVisible = true
         zoomInButton.isVisible = true
         zoomResetButton.isVisible = true
-        provinceHeaderImage.setBounds(safe[0] + 14f, bottomH - 38f, 360f, 28f)
-        stateHeaderLabel.setBounds(safe[0] + 26f, bottomH - 36f, 336f, 24f)
-        infoLabel.setBounds(safe[0] + 14f, 10f, W - safe[0] - safe[1] - 28f, bottomH - 52f)
+        infoLabel.setBounds(safe[0] + 14f, safe[3] + 68f, W - safe[0] - safe[1] - 28f, 42f)
+        formationGroup.setBounds(0f, 0f, W, H)
+        var cardX = safe[0] + 12f
+        for (card in formationCards) {
+            val cw = if (card.type == 1) 146f else 112f
+            card.card.setBounds(cardX, safe[3] + 6f, cw, 58f)
+            card.background.setBounds(0f, 0f, cw, 58f)
+            card.badge.setBounds(4f, 13f, 32f, 28f)
+            card.nameLabel.setBounds(40f, 32f, cw - 44f, 20f)
+            card.countLabel.setBounds(40f, 10f, cw - 44f, 20f)
+            cardX += cw + 6f
+        }
+        formationGroup.isVisible = started && formationCards.isNotEmpty()
         val dpW = 500f
         val dpH = 300f
         val dpx = W - safe[1] - dpW - 24f
