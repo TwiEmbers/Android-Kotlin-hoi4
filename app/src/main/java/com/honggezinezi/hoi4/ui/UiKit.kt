@@ -78,6 +78,12 @@ class UiKit(val fonts: Fonts) {
         return texture
     }
 
+    private fun optionalTexture(path: String): Texture? = try {
+        if (Gdx.files.internal(path).exists()) loadTexture(path) else null
+    } catch (e: Exception) {
+        null
+    }
+
     private fun nine(path: String, slice: Int = 14): NinePatchDrawable {
         val texture = loadTexture(path)
         return NinePatchDrawable(NinePatch(texture, slice, slice, slice, slice))
@@ -105,6 +111,14 @@ class UiKit(val fonts: Fonts) {
     val menuBackground: Drawable = TextureRegionDrawable(TextureRegion(loadTexture("ui/menu_bg.png")))
     val crest: Drawable = TextureRegionDrawable(TextureRegion(loadTexture("ui/crest.png")))
     val titlePlaque: Drawable = TextureRegionDrawable(TextureRegion(loadTexture("ui/title_plaque.png")))
+    // 可选：本地导入的官方 UI 贴图。开源仓库不包含这些文件，缺失时回退到自绘 UI。
+    val officialTopbarDrawable: Drawable? = optionalTexture("hoi4_gfx/topbar_bg.png")?.let {
+        TextureRegionDrawable(TextureRegion(it))
+    }
+    val officialStatTextures: List<Texture> = listOf(
+        "pol_power", "manpower", "civ_factory", "mil_factory",
+        "equipment", "construction", "world_tension"
+    ).mapNotNull { optionalTexture("hoi4_gfx/$it.png") }
 
     // ---- 国旗
     private val flagTextures = HashMap<String, Texture>()

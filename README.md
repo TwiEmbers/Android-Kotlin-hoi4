@@ -169,6 +169,7 @@ python3 tools/import_hoi4_map.py \
 | `tools/generate_branding.py` | 生成启动图标、仓库横幅、Logo |
 | `tools/import_hoi4.py` | 解析用户自备的钢4文本/脚本，生成原版资料库数据包 |
 | `tools/import_hoi4_map.py` | 解析用户自备的钢4地图/州/国家数据，生成原版地图预览与查看器数据 |
+| `tools/import_hoi4_gfx.py` | 从 `gfx/interface` 挑选核心 UI 贴图（顶栏/图标）转为 Android PNG |
 
 依赖 Python 3、Pillow、shapely（地图脚本还需要 Natural Earth 数据）。地图与 UI 贴图都是程序化生成的，不依赖官方素材。
 

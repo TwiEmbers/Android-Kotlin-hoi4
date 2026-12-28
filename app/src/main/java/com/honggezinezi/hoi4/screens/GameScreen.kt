@@ -7,6 +7,7 @@ import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.OrthographicCamera
+import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -20,6 +21,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.honggezinezi.hoi4.Hoi4Game
@@ -69,6 +71,9 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
     private lateinit var countryLabel: Label
     private lateinit var dateLabel: Label
     private lateinit var statsLabel: Label
+    private val statIcons = mutableListOf<Image>()
+    private val statValues = mutableListOf<Label>()
+    private var officialStats = false
     private lateinit var provinceLabel: Label
     private lateinit var provinceDetails: Label
     private lateinit var provinceUnits: Label
@@ -302,7 +307,7 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
 
     private fun buildHud() {
         // 顶栏
-        topBar = addDrawableImage(0f, 0f, 1f, 1f, ui.topBarNine)
+        topBar = addDrawableImage(0f, 0f, 1f, 1f, ui.officialTopbarDrawable ?: ui.topBarNine)
         topAccent = addImage(0f, 0f, 1f, 2f, ui.accent)
         val flag = engine.player.color
         flagImage = addDrawableImage(
@@ -312,6 +317,18 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         countryLabel = addLabel(engine.player.name, ui.labelStyle(fonts.ui, ui.text), 0f, 0f, 110f, 32f)
         dateLabel = addLabel("", ui.labelStyle(fonts.small, ui.text), 0f, 0f, 210f, 28f)
         statsLabel = addLabel("", ui.labelStyle(fonts.tiny, ui.text), 0f, 0f, 580f, 28f)
+        if (ui.officialStatTextures.size == 7) {
+            for (texture in ui.officialStatTextures) {
+                val icon = addDrawableImage(
+                    0f, 0f, 18f, 18f, TextureRegionDrawable(TextureRegion(texture))
+                )
+                icon.isVisible = false
+                statIcons.add(icon)
+                val value = addLabel("", ui.labelStyle(fonts.tiny, ui.text), 0f, 0f, 40f, 28f)
+                value.isVisible = false
+                statValues.add(value)
+            }
+        }
 
         val speedLabels = listOf("暂停", "1", "2", "3", "4", "5")
         for (i in speedLabels.indices) {
@@ -1936,6 +1953,25 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         }
         val statsX = safeL + 375f
         statsLabel.setBounds(statsX, topBase - 40f, max(120f, speedX - 12f - statsX), 28f)
+        officialStats = ui.officialStatTextures.size == 7 &&
+            speedX - 12f - statsX >= 7f * 66f
+        if (officialStats) {
+            statsLabel.isVisible = false
+            val itemW = (speedX - 12f - statsX) / 7f
+            for (i in statIcons.indices) {
+                val x = statsX + i * itemW
+                statIcons[i].isVisible = true
+                statIcons[i].setBounds(x, topBase - 34f, 18f, 18f)
+                statValues[i].isVisible = true
+                statValues[i].setBounds(x + 22f, topBase - 40f, itemW - 24f, 28f)
+            }
+        } else {
+            statsLabel.isVisible = true
+            for (i in statIcons.indices) {
+                statIcons[i].isVisible = false
+                statValues[i].isVisible = false
+            }
+        }
 
         val panelX = W - safeR - rightW
         val panelTop = topBase - topH - 2f
@@ -2122,9 +2158,19 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
     private fun updateHud() {
         val c = engine.player
         dateLabel.setText(engine.dateText())
-        statsLabel.setText("政治 ${c.politicalPower.toInt()}  人力 ${manpowerText(c.manpower)}  " +
-            "民用 ${c.civFactories}  军用 ${c.milFactories}  装备 ${c.equipment}  " +
-            "建设 ${c.construction.toInt()}  紧张 ${engine.tension}")
+        if (officialStats && statValues.size == 7) {
+            statValues[0].setText(c.politicalPower.toInt().toString())
+            statValues[1].setText(manpowerText(c.manpower))
+            statValues[2].setText(c.civFactories.toString())
+            statValues[3].setText(c.milFactories.toString())
+            statValues[4].setText(c.equipment.toString())
+            statValues[5].setText(c.construction.toInt().toString())
+            statValues[6].setText(engine.tension.toString())
+        } else {
+            statsLabel.setText("政治 ${c.politicalPower.toInt()}  人力 ${manpowerText(c.manpower)}  " +
+                "民用 ${c.civFactories}  军用 ${c.milFactories}  装备 ${c.equipment}  " +
+                "建设 ${c.construction.toInt()}  紧张 ${engine.tension}")
+        }
         for (i in speedButtons.indices) speedButtons[i]?.setChecked(engine.speed == i)
 
         val queue = c.trainingQueue

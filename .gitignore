@@ -94,6 +94,7 @@ __pycache__/
 # 官方游戏数据（版权内容，不提交；由 tools/import_hoi4.py 本地生成）
 app/src/main/assets/hoi4/
 app/src/main/assets/hoi4_map/
+app/src/main/assets/hoi4_gfx/
 local_game_data/
 hoi4_export/
 hoi4import/

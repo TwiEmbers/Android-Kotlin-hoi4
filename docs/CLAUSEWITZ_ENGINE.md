@@ -26,6 +26,10 @@ gfx/
   - 文件：`app/src/main/java/com/honggezinezi/hoi4/game/Clausewitz.kt`
   - 支持 `key = value`、`key = { ... }`、裸 token 列表、比较符（`>` `<` `>=` `<=`）、注释、BOM、引号字符串
   - 测试：解析 `common/national_focus/germany.txt` 得到 1 个国策树、首个国策树 438 个国策；解析 `common/ideas/GER.txt` 与 `history/states/1-France.txt` 成功
+- 已开始接入官方 UI 贴图：
+  - `tools/import_hoi4_gfx.py` 从 `gfx/interface/` 挑出顶栏背景与 PP/人力/工厂/装备/建设/紧张度图标，
+    转成 `assets/hoi4_gfx/*.png`（本地忽略目录）
+  - 有这些贴图时，顶栏自动切换为官方顶栏背景和图标数值布局；没有时回退到自绘 UI
 
 ## 下一步
 
