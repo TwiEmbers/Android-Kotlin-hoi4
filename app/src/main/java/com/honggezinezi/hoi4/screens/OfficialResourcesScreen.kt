@@ -90,7 +90,7 @@ class OfficialResourcesScreen(private val game: Hoi4Game) : ScreenAdapter() {
         sb.append("✓ 触发器 / 效果解释器：基础子集已实现，运行时自检")
         sb.append(if (runtimeSelfTest()) "通过\n" else "失败\n")
         sb.append("○ 官方事件 / 国策 / 决议执行：尚未完成\n")
-        sb.append("○ 官方世界主战役：尚未完成\n\n")
+        sb.append("△ 官方世界主战役：第一版可玩（州级征兵 / 移动 / 进攻 / AI）\n\n")
         sb.append("官方原版数据当前只用于查看与解析测试；主战役仍是 Android 友好 Mod。")
         return sb.toString()
     }
@@ -108,7 +108,8 @@ class OfficialResourcesScreen(private val game: Hoi4Game) : ScreenAdapter() {
                 )
             )
             "官方世界数据：${world.countries.size} 个国家标签 / ${world.owners.size} 个有领土国家 / " +
-                "${world.states.size} 个州 / ${world.provinces.size} 个省份\n" +
+                "${world.states.size} 个州 / ${world.provinces.size} 个省份 / " +
+                "${world.adjacency.values.sumOf { it.size } / 2} 条州邻接\n" +
                 "官方国家-州-解释器联动自检：" + if (ownsBerlin) "通过" else "未通过"
         } catch (e: Exception) {
             "官方世界数据：加载失败（${e.message ?: "未知错误"}）"
