@@ -1,0 +1,60 @@
+# 原版路径解析引擎（开发中）
+
+目标：把正版《钢铁雄心4》的官方目录树原样放进本地数据根目录，由引擎直接读取：
+
+```text
+map/
+events/
+common/
+history/
+interface/
+localisation/
+gfx/
+```
+
+## 当前进度
+
+- 已接入并分析的数据：
+  - `map/`、`history/states/`、`common/countries/`、`common/country_tags/`、`localisation/`
+  - `common/` 完整目录（ideas、national_focus、decisions、characters、scripted_effects、scripted_triggers、on_actions、technologies 等）
+  - `history/` 完整目录
+  - `interface/` 界面布局与 sprite 定义
+- 已实现的地图查看器：
+  - 读取官方 `provinces.bmp`、`definition.csv`、`history/states`、国家颜色与本地化
+  - 生成世界政治地图，支持拖动、缩放、点击查看省份/州/国家/胜利点
+- 已实现 Clausewitz 脚本解析器（Kotlin）：
+  - 文件：`app/src/main/java/com/honggezinezi/hoi4/game/Clausewitz.kt`
+  - 支持 `key = value`、`key = { ... }`、裸 token 列表、比较符（`>` `<` `>=` `<=`）、注释、BOM、引号字符串
+  - 测试：解析 `common/national_focus/germany.txt` 得到 1 个国策树、首个国策树 438 个国策；解析 `common/ideas/GER.txt` 与 `history/states/1-France.txt` 成功
+
+## 下一步
+
+1. **数据根目录层**：按官方路径加载，支持本体 + DLC 的覆盖顺序；在本地忽略目录放官方文件
+2. **解释器**：
+   - Trigger 解释器：作用域（ROOT / FROM / PREV / 国家 / 州 / 省）、比较、变量、flag、focus/idea/战争/外交判断
+   - Effect 解释器：政治点、稳定度、战争支持、工厂、装备、人力、关系、旗标、战争、吞并、core、idea 等
+   - `on_actions`、事件触发、国策/决议执行
+3. **实体模型**：把官方国家、州、省份、character、idea、technology 映射到新的引擎数据模型
+4. **UI**：基于 `interface/*.gui` 与 `*.gfx` 重建界面，按需裁剪 `gfx/interface` 贴图
+
+## 贴图裁剪（interface 引用统计）
+
+`interface/` 中 `.gfx` 引用的贴图共 14,975 张，其中：
+
+| 分类 | 数量 |
+| --- | ---: |
+| `gfx/interface` 顶层 | 531 |
+| `gfx/interface/topbar` | 30 |
+| `gfx/interface/counters` | 47 |
+| `gfx/interface/focusview` | 71 |
+| `gfx/interface/decisionview` | 60 |
+| `gfx/interface/mapicons` | 63 |
+| `gfx/interface/ideas` | 3,487 |
+| `gfx/interface/goals` | 3,113 |
+| `gfx/interface/technologies` | 1,321 |
+| `gfx/interface/decisions` | 611 |
+| `gfx/leaders` | 1,045 |
+| `gfx/event_pictures` | 957 |
+
+首批只需要核心 UI 组：顶层 + `topbar` + `counters` + `focusview` + `decisionview` + `mapicons`（约 800 张），
+后续再按需加 `ideas`、`goals`、`decisions`、`technologies` 图标。

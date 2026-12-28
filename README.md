@@ -160,6 +160,8 @@ python3 tools/import_hoi4_map.py \
 
 ## 工具链
 
+原版脚本解析器的架构、进度与贴图裁剪计划见 [docs/CLAUSEWITZ_ENGINE.md](docs/CLAUSEWITZ_ENGINE.md)。
+
 | 脚本 | 作用 |
 | --- | --- |
 | `tools/generate_map.py` | 从 Natural Earth 50m 数据生成 55 省地图与 `MapGeometry.kt` |
