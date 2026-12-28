@@ -119,6 +119,23 @@ class UiKit(val fonts: Fonts) {
         "pol_power", "manpower", "civ_factory", "mil_factory",
         "equipment", "construction", "world_tension"
     ).mapNotNull { optionalTexture("hoi4_gfx/$it.png") }
+    private fun optionalDrawable(path: String): Drawable? =
+        optionalTexture(path)?.let { TextureRegionDrawable(TextureRegion(it)) }
+    val officialMenuTop: Drawable? = optionalDrawable("hoi4_gfx/menu_top.png")
+    val officialMenuPanel: Drawable? = optionalDrawable("hoi4_gfx/menu_panel.png")
+    val officialSelectDateBg: Drawable? = optionalDrawable("hoi4_gfx/select_date_bg.png")
+    val officialSelectDate1936: Drawable? = optionalDrawable("hoi4_gfx/select_date_1936.png")
+    val officialSelectDate1939: Drawable? = optionalDrawable("hoi4_gfx/select_date_1939.png")
+    val officialBottomBarDrawable: Drawable? = optionalTexture("hoi4_gfx/bottom_bar.png")?.let {
+        NinePatchDrawable(NinePatch(it, 16, 16, 16, 16))
+    }
+    val officialSpeedPanelDrawable: Drawable? = optionalDrawable("hoi4_gfx/speed_panel.png")
+    val officialSpeedPlayDrawable: Drawable? = optionalDrawable("hoi4_gfx/speed_play.png")
+    val officialSpeedPauseDrawable: Drawable? = optionalDrawable("hoi4_gfx/speed_pause.png")
+    val officialSpeedPipDrawable: Drawable? = optionalDrawable("hoi4_gfx/speed_pip.png")
+    val officialMenuAvailable: Boolean =
+        officialMenuTop != null && officialMenuPanel != null &&
+            officialSelectDateBg != null && officialSelectDate1936 != null
 
     // ---- 国旗
     private val flagTextures = HashMap<String, Texture>()

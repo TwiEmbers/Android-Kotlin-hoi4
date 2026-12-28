@@ -248,6 +248,11 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
     )
 
     private val speedButtons = arrayOfNulls<TextButton>(6)
+    private val speedPips = mutableListOf<Image>()
+    private var speedPanelImage: Image? = null
+    private var speedPauseImage: Image? = null
+    private var officialSpeed = false
+    private var resumeSpeed = 1
     private val pointers = LinkedHashMap<Int, Vector2>()
     private var dragging = false
     private var multiTouch = false
@@ -342,6 +347,40 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         for (i in speedLabels.indices) {
             speedButtons[i] = addButton(speedLabels[i], ui.tinyButton, 0f, 0f, 42f, 36f) {
                 engine.speed = i
+                if (i > 0) resumeSpeed = i
+            }
+        }
+        val speedPanelDrawable = ui.officialSpeedPanelDrawable
+        val speedPlayDrawable = ui.officialSpeedPlayDrawable
+        val speedPauseDrawable = ui.officialSpeedPauseDrawable
+        val speedPipDrawable = ui.officialSpeedPipDrawable
+        if (speedPanelDrawable != null && speedPlayDrawable != null &&
+            speedPauseDrawable != null && speedPipDrawable != null
+        ) {
+            officialSpeed = true
+            speedPanelImage = addDrawableImage(0f, 0f, 260f, 36f, speedPanelDrawable).apply {
+                isVisible = false
+            }
+            speedPauseImage = addDrawableImage(0f, 0f, 54f, 30f, speedPlayDrawable).apply {
+                isVisible = false
+            }
+            speedPauseImage?.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    togglePause()
+                }
+            })
+            for (i in 1..5) {
+                val pip = addDrawableImage(0f, 0f, 28f, 12f, speedPipDrawable)
+                pip.isVisible = false
+                val targetSpeed = i
+                pip.addListener(object : ClickListener() {
+                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                        game.sounds.play("click")
+                        engine.speed = targetSpeed
+                        resumeSpeed = targetSpeed
+                    }
+                })
+                speedPips.add(pip)
             }
         }
 
@@ -422,7 +461,7 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         }
 
         // 底栏
-        bottomPanel = addDrawableImage(0f, 0f, 1f, 1f, ui.bottomBarNine)
+        bottomPanel = addDrawableImage(0f, 0f, 1f, 1f, ui.officialBottomBarDrawable ?: ui.bottomBarNine)
         bottomAccent = addImage(0f, 0f, 1f, 2f, ui.accent)
         provinceFlag = addDrawableImage(
             0f, 0f, 34f, 21f,
@@ -1964,13 +2003,29 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         countryLabel.setBounds(safeL + 54f, topBase - 44f, 100f, 32f)
         dateLabel.setBounds(safeL + 160f, topBase - 40f, 210f, 28f)
 
-        val speedTotal = 296f
+        val speedTotal = if (officialSpeed) 260f else 296f
         val speedX = W - safeR - 16f - speedTotal
-        var sx = speedX
-        for (i in speedButtons.indices) {
-            val w = if (i == 0) 62f else 42f
-            speedButtons[i]?.setBounds(sx, topBase - 46f, w, 36f)
-            sx += w + 4f
+        if (officialSpeed) {
+            for (b in speedButtons) b?.isVisible = false
+            speedPanelImage?.isVisible = true
+            speedPanelImage?.setBounds(speedX, topBase - 48f, 260f, 40f)
+            speedPauseImage?.isVisible = true
+            speedPauseImage?.setBounds(speedX + 8f, topBase - 44f, 54f, 30f)
+            for (i in speedPips.indices) {
+                speedPips[i].isVisible = true
+                speedPips[i].setBounds(speedX + 70f + i * 36f, topBase - 36f, 28f, 12f)
+            }
+        } else {
+            var sx = speedX
+            for (i in speedButtons.indices) {
+                val w = if (i == 0) 62f else 42f
+                speedButtons[i]?.isVisible = true
+                speedButtons[i]?.setBounds(sx, topBase - 46f, w, 36f)
+                sx += w + 4f
+            }
+            speedPanelImage?.isVisible = false
+            speedPauseImage?.isVisible = false
+            for (p in speedPips) p.isVisible = false
         }
         val statsX = safeL + 375f
         statsLabel.setBounds(statsX, topBase - 40f, max(120f, speedX - 12f - statsX), 28f)
@@ -2212,7 +2267,19 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
                 "民用 ${c.civFactories}  军用 ${c.milFactories}  装备 ${c.equipment}  " +
                 "建设 ${c.construction.toInt()}  紧张 ${engine.tension}")
         }
-        for (i in speedButtons.indices) speedButtons[i]?.setChecked(engine.speed == i)
+        if (officialSpeed) {
+            speedPauseImage?.setDrawable(
+                (if (engine.speed == 0) ui.officialSpeedPlayDrawable
+                 else ui.officialSpeedPauseDrawable)!!
+            )
+            for (i in speedPips.indices) {
+                speedPips[i].color =
+                    if (engine.speed == i + 1) Color.WHITE
+                    else Color(0.30f, 0.30f, 0.30f, 0.75f)
+            }
+        } else {
+            for (i in speedButtons.indices) speedButtons[i]?.setChecked(engine.speed == i)
+        }
 
         val queue = c.trainingQueue
         if (queue.isEmpty()) {
@@ -2324,10 +2391,20 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         fitMapToVisibleArea()
     }
 
+    private fun togglePause() {
+        game.sounds.play("click")
+        if (engine.speed == 0) {
+            engine.speed = if (resumeSpeed > 0) resumeSpeed else 1
+        } else {
+            resumeSpeed = engine.speed
+            engine.speed = 0
+        }
+    }
+
     /** 以屏幕坐标为锚点缩放地图；factor > 1 放大。 */
     private fun zoomAt(sx: Float, sy: Float, factor: Float) {
         val before = worldAt(sx, sy)
-        val nextZoom = (mapCamera.zoom / factor).coerceIn(fitZoom * 0.7f, 3f)
+        val nextZoom = (mapCamera.zoom / factor).coerceIn(fitZoom * 0.7f, 10f)
         if (nextZoom == mapCamera.zoom) return
         mapCamera.zoom = nextZoom
         mapCamera.update()
@@ -2402,7 +2479,7 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
                     val wNew = worldAt(newMid.x, newMid.y)
                     mapCamera.position.add(wOld.x - wNew.x, wOld.y - wNew.y, 0f)
                     mapCamera.zoom = (mapCamera.zoom * oldDist / newDist)
-                        .coerceIn(fitZoom * 0.7f, 3f)
+                        .coerceIn(fitZoom * 0.7f, 10f)
                     clampCamera()
                     mapCamera.update()
                 }
@@ -2494,7 +2571,7 @@ class GameScreen(private val game: Hoi4Game, private val autoLoad: Boolean = fal
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
 
         mapViewport.apply()
-        mapRenderer.render(engine, mapCamera, game.batch, selectedProvince)
+        mapRenderer.render(engine, mapCamera, game.batch, selectedProvince, fitZoom)
 
         stage.viewport.apply()
         stage.act(delta)

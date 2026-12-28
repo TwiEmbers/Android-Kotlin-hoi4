@@ -79,7 +79,13 @@ class MapRenderer(
         val h: Float
     )
 
-    fun render(engine: GameEngine, camera: OrthographicCamera, batch: SpriteBatch, selectedId: Int?) {
+    fun render(
+        engine: GameEngine,
+        camera: OrthographicCamera,
+        batch: SpriteBatch,
+        selectedId: Int?,
+        fitZoom: Float = 1f
+    ) {
         Gdx.gl.glEnable(GL20.GL_BLEND)
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
 
@@ -147,7 +153,8 @@ class MapRenderer(
             }
             val important = p.victoryPoints >= 10 || isCapital
             // 放大后才显示所有放得下的名字；缩小时只显示首都和重要胜利点，避免 150 省标签挤成一团。
-            val show = p.id == selectedId || (fits && (important || camera.zoom < 0.95f))
+            val zoomedIn = camera.zoom < fitZoom * 0.82f
+            val show = p.id == selectedId || (fits && (important || zoomedIn))
             if (!show) continue
             fonts.mapName.setColor(shadowColor)
             val tx = p.cx - layout.width / 2f

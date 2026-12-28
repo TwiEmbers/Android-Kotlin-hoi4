@@ -24,6 +24,12 @@ FILES = {
     "stability_icon.dds": ("stability.png", None),
     "war_support_icon.dds": ("war_support.png", None),
     "command_power_icon.dds": ("command_power.png", None),
+    "menu_top_bg.dds": ("menu_top.png", None),
+    "menu.dds": ("menu_panel.png", None),
+    "select_date_bg.dds": ("select_date_bg.png", None),
+    "select_date_1936.dds": ("select_date_1936.png", None),
+    "select_date_1939.dds": ("select_date_1939.png", None),
+    "main_screens_bottom.dds": ("bottom_bar.png", None),
 }
 
 
@@ -47,6 +53,18 @@ def main():
             im = im.resize((width, h), Image.LANCZOS)
         im.save(os.path.join(OUT, name), optimize=True)
         print("saved:", name, im.size)
+    # 速度/日期控件的裁切：暂停/播放图标和速度档位条
+    try:
+        pause = Image.open(os.path.join(args.input, "date_pause_button.dds")).convert("RGBA")
+        pause.crop((0, 0, 206, 28)).save(os.path.join(OUT, "speed_panel.png"), optimize=True)
+        pause.crop((206, 0, 280, 28)).save(os.path.join(OUT, "speed_pause.png"), optimize=True)
+        play = Image.open(os.path.join(args.input, "date_pause_button_bg.dds")).convert("RGBA")
+        play.crop((0, 0, 74, 28)).save(os.path.join(OUT, "speed_play.png"), optimize=True)
+        step = Image.open(os.path.join(args.input, "topbar", "speed_step.dds")).convert("RGBA")
+        step.crop((28, 0, 56, 10)).save(os.path.join(OUT, "speed_pip.png"), optimize=True)
+        print("saved: speed widgets")
+    except Exception as e:
+        print("speed textures skipped:", e)
 
 
 if __name__ == "__main__":

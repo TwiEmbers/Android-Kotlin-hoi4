@@ -266,7 +266,7 @@ class OfficialMapScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val imgW = mapImage.width
         val imgH = mapImage.height
         val minW = stage.viewport.worldWidth * 0.35f
-        val maxW = stage.viewport.worldWidth * 4.5f
+        val maxW = stage.viewport.worldWidth * 12f
         val newW = (imgW * factor).coerceIn(minW, maxW)
         val newH = newW / mapAspect
         val fx = ((sx - imgX) / imgW).coerceIn(0f, 1f)
