@@ -88,8 +88,12 @@ lint/tmp/
 # Kotlin / Gradle local caches
 .kotlin/
 **/build/
+__pycache__/
+*.pyc
 
 # 官方游戏数据（版权内容，不提交；由 tools/import_hoi4.py 本地生成）
 app/src/main/assets/hoi4/
+app/src/main/assets/hoi4_map/
+local_game_data/
 hoi4_export/
 hoi4import/

@@ -33,7 +33,6 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
         stage.addActor(root)
 
         addImage(420f, 512f, 440f, 3f, ui.accent)
-        addImage(420f, 262f, 440f, 2f, ui.accent)
 
         val plaque = Image(ui.titlePlaque)
         plaque.setBounds(210f, 538f, 860f, 118f)
@@ -54,7 +53,7 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
         )
 
         val cont = TextButton("继续战役", ui.normalButton)
-        cont.setBounds(460f, 198f, 360f, 54f)
+        cont.setBounds(460f, 240f, 360f, 54f)
         cont.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.sounds.play("click")
@@ -67,7 +66,7 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
         root.addActor(cont)
 
         val start = TextButton("新的战役", ui.normalButton)
-        start.setBounds(460f, 138f, 360f, 54f)
+        start.setBounds(460f, 180f, 360f, 54f)
         start.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.sounds.play("click")
@@ -79,8 +78,23 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
         })
         root.addActor(start)
 
+        if (Gdx.files.internal("hoi4_map/world.png").exists()) {
+            val map = TextButton("原版地图", ui.normalButton)
+            map.setBounds(460f, 120f, 360f, 54f)
+            map.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.sounds.play("click")
+                    Gdx.app.postRunnable {
+                        game.setScreen(OfficialMapScreen(game))
+                        dispose()
+                    }
+                }
+            })
+            root.addActor(map)
+        }
+
         val quit = TextButton("退出游戏", ui.normalButton)
-        quit.setBounds(460f, 78f, 360f, 44f)
+        quit.setBounds(460f, 60f, 360f, 44f)
         quit.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.sounds.play("click")
@@ -91,7 +105,7 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
 
         addLabel(
             "精简版 · 存档 / 地图 / 时间 / 经济 / 建军 / 战斗",
-            ui.labelStyle(fonts.tiny, ui.muted), 340f, 28f, 600f, 30f, Align.center
+            ui.labelStyle(fonts.tiny, ui.muted), 340f, 18f, 600f, 30f, Align.center
         )
         layout()
     }

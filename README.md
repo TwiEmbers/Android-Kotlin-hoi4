@@ -52,7 +52,7 @@
 | 外交 | 关系、阵营、宣战、停战、正当化战争目标、保障独立、邀请入阵营、志愿军、租借、情报渗透 |
 | 历史与国策 | 历史事件链（莱茵兰、德奥合并、慕尼黑、苏德条约、但泽、冬季战争、巴巴罗萨、珍珠港等）；12 个国策（含德国历史国策）；9 项科技 |
 | 和平与抵抗 | 玩家打赢后的和平会议：吞并 / 扶植傀儡；抵抗度、驻军镇压、情报加成；占领区破坏 |
-| 教学与资料 | 65 条术语图鉴、6 页新手指南、可搜索的原版事件/国策/决议资料库（自备数据导入） |
+| 教学与资料 | 65 条术语图鉴、6 页新手指南、可搜索的原版事件/国策/决议资料库（自备数据导入）、原版世界地图查看器（自备地图数据） |
 | 存档 | version 13；保存政治、贸易、将领、海空军部署、抵抗、战争目标等；同地图旧档自动兼容 |
 
 更完整的逐版本开发记录见 [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md)。
@@ -131,6 +131,33 @@ python3 tools/import_hoi4.py --input /path/to/hoi4_export
 - 如果你愿意，后续可以继续做“原版脚本效果映射”
 - 不要将生成的资料库或用它构建的 APK 对外分发
 
+## 原版地图查看器（可选，自备正版文件）
+
+仓库同样不包含官方地图素材。`tools/import_hoi4_map.py` 可以把正版游戏的地图数据转换成可浏览的世界政治地图：
+
+```bash
+python3 tools/import_hoi4_map.py \
+  --map-dir /path/to/hoi4/map \
+  --states-dir /path/to/hoi4/history/states \
+  --countries-dir /path/to/hoi4/common/countries \
+  --tags-file /path/to/hoi4/common/country_tags/00_countries.txt \
+  --loc-dir /path/to/hoi4/localisation/simp_chinese \
+  --out local_game_data/official_map_preview.png \
+  --assets-dir app/src/main/assets/hoi4_map
+```
+
+生成完成后重新编译 APK，主菜单会出现「原版地图」按钮：
+
+- 支持拖动、双指缩放
+- 点击省份显示州名、所有者、地形、类型和胜利点
+- 数据来自 `provinces.bmp`、`definition.csv`、`history/states`、国家颜色和本地化
+
+说明：
+
+- `app/src/main/assets/hoi4_map/` 已在 `.gitignore` 中，不要提交
+- 目前是**查看器**，还不是可玩地图；把原版地图接入游戏玩法需要把州/省模型、邻接关系、国家和 AI 全部转成引擎数据，工程量较大
+- 生成的地图 PNG 只适合本地个人使用，不要公开分发
+
 ## 工具链
 
 | 脚本 | 作用 |
@@ -139,6 +166,7 @@ python3 tools/import_hoi4.py --input /path/to/hoi4_export
 | `tools/generate_art.py` | 程序化生成地图贴图、国旗、面板、按钮、顶栏、徽章、兵牌 |
 | `tools/generate_branding.py` | 生成启动图标、仓库横幅、Logo |
 | `tools/import_hoi4.py` | 解析用户自备的钢4文本/脚本，生成原版资料库数据包 |
+| `tools/import_hoi4_map.py` | 解析用户自备的钢4地图/州/国家数据，生成原版地图预览与查看器数据 |
 
 依赖 Python 3、Pillow、shapely（地图脚本还需要 Natural Earth 数据）。地图与 UI 贴图都是程序化生成的，不依赖官方素材。
 
