@@ -265,6 +265,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
 
         // 国家选择面板
         selectGroup.setSize(1280f, 720f)
+        // 只让面板子控件接收点击，地图区域必须能穿透给 mapImage
+        selectGroup.touchable = Touchable.childrenOnly
         root.addActor(selectGroup)
         val selectBg = Image(ui.officialCountrySelectBg ?: ui.panelNine)
         selectBg.touchable = Touchable.enabled
