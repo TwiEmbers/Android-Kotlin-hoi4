@@ -141,6 +141,9 @@ class UiKit(val fonts: Fonts) {
     val officialArmyCardBg: Drawable? = optionalTexture("hoi4_gfx/army_card_bg.png")?.let {
         NinePatchDrawable(NinePatch(it, 12, 12, 12, 12))
     }
+    val officialGenericHeader: Drawable? = optionalTexture("hoi4_gfx/generic_header.png")?.let {
+        NinePatchDrawable(NinePatch(it, 14, 14, 14, 14))
+    }
     val officialBottomBarDrawable: Drawable? = optionalTexture("hoi4_gfx/bottom_bar.png")?.let {
         NinePatchDrawable(NinePatch(it, 16, 16, 16, 16))
     }

@@ -52,6 +52,9 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val statIcons = mutableListOf<Image?>()
     private val statLabels = mutableListOf<Label>()
     private val infoLabel: Label
+    private val infoBg = Image(
+        ui.officialGenericHeader ?: ui.drawable(Color(0.04f, 0.05f, 0.06f, 0.86f))
+    )
     private val backButton: TextButton
     private val recruitButton: TextButton
     private val actionButton: TextButton
@@ -277,8 +280,12 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             setWrap(true)
             setAlignment(Align.topLeft)
         }
+        infoBg.touchable = Touchable.disabled
+        infoLabel.touchable = Touchable.disabled
+        root.addActor(infoBg)
         root.addActor(infoLabel)
         formationGroup.isVisible = false
+        formationGroup.touchable = Touchable.childrenOnly
         root.addActor(formationGroup)
 
         // 国家选择面板
@@ -611,15 +618,15 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val H = stage.viewport.worldHeight
         val safe = safeInsets()
         val availW = W - safe[0] - safe[1] - 24f
-        val reserve = 154f + safe[3]
-        val availH = H - safe[2] - 56f - reserve - 10f
+        val reserve = 112f + safe[3]
+        val availH = H - safe[2] - 56f - reserve - 8f
         var w = availW
         var h = w / mapAspect
         if (h > availH) {
             h = availH
             w = h * mapAspect
         }
-        mapImage.setBounds((W - w) / 2f, reserve + 8f + (availH - h) / 2f, w, h)
+        mapImage.setBounds((W - w) / 2f, reserve + 4f + (availH - h) / 2f, w, h)
         viewReady = true
         updateMarker()
     }
@@ -825,17 +832,22 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             speedPauseImage?.isVisible = false
             for (p in speedPips) p.isVisible = false
         }
-        recruitButton.setBounds(safe[0] + 12f, safe[3] + 112f, 78f, 36f)
-        actionButton.setBounds(safe[0] + 96f, safe[3] + 112f, 104f, 36f)
-        zoomOutButton.setBounds(W - safe[1] - 166f, safe[3] + 112f, 40f, 36f)
-        zoomInButton.setBounds(W - safe[1] - 122f, safe[3] + 112f, 40f, 36f)
-        zoomResetButton.setBounds(W - safe[1] - 78f, safe[3] + 112f, 66f, 36f)
+        recruitButton.setBounds(safe[0] + 12f, safe[3] + 72f, 78f, 36f)
+        actionButton.setBounds(safe[0] + 96f, safe[3] + 72f, 104f, 36f)
+        zoomOutButton.setBounds(W - safe[1] - 166f, safe[3] + 72f, 40f, 36f)
+        zoomInButton.setBounds(W - safe[1] - 122f, safe[3] + 72f, 40f, 36f)
+        zoomResetButton.setBounds(W - safe[1] - 78f, safe[3] + 72f, 66f, 36f)
         recruitButton.isVisible = started
         actionButton.isVisible = started
         zoomOutButton.isVisible = true
         zoomInButton.isVisible = true
         zoomResetButton.isVisible = true
-        infoLabel.setBounds(safe[0] + 14f, safe[3] + 68f, W - safe[0] - safe[1] - 28f, 42f)
+        val infoW = (W - safe[0] - safe[1] - 32f).coerceAtMost(540f)
+        val infoY = H - safe[2] - 56f - 80f
+        infoBg.setBounds(safe[0] + 12f, infoY, infoW, 72f)
+        infoLabel.setBounds(safe[0] + 24f, infoY + 8f, infoW - 24f, 60f)
+        infoBg.isVisible = started
+        infoLabel.isVisible = started
         formationGroup.setBounds(0f, 0f, W, H)
         var cardX = safe[0] + 12f
         for (card in formationCards) {
