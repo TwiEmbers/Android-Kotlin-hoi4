@@ -27,6 +27,9 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val lowBand = Image(ui.drawable(Color(0.04f, 0.07f, 0.10f, 0.72f)))
     private val hasOfficialRoot = Gdx.files.internal("hoi4_root.zip").exists()
     private val hasOfficialMap = Gdx.files.internal("hoi4_map/world.png").exists()
+    private val hasOfficialWorld =
+        Gdx.files.internal("hoi4_world/states.tsv.gz").exists() ||
+            Gdx.files.internal("hoi4_world/states.tsv").exists()
 
     init {
         background.setBounds(0f, 0f, 1280f, 720f)
@@ -101,6 +104,14 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
                         if (hasOfficialRoot) OfficialResourcesScreen(game)
                         else OfficialMapScreen(game)
                     )
+                    dispose()
+                }
+            }
+        }
+        if (hasOfficialWorld) {
+            addMenuButton("官方世界", 90f, 210f, 270f, 50f, ui.normalButton) {
+                Gdx.app.postRunnable {
+                    game.setScreen(OfficialCampaignScreen(game))
                     dispose()
                 }
             }
@@ -190,6 +201,19 @@ class MainMenuScreen(private val game: Hoi4Game) : ScreenAdapter() {
                 }
             })
             root.addActor(map)
+        } else if (hasOfficialWorld) {
+            val worldButton = TextButton("官方世界", ui.normalButton)
+            worldButton.setBounds(120f, 120f, 240f, 54f)
+            worldButton.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.sounds.play("click")
+                    Gdx.app.postRunnable {
+                        game.setScreen(OfficialCampaignScreen(game))
+                        dispose()
+                    }
+                }
+            })
+            root.addActor(worldButton)
         }
 
         val quit = TextButton("退出游戏", ui.normalButton)

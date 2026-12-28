@@ -40,9 +40,12 @@ data class OfficialProvince(
 class OfficialWorld(
     val countries: Map<String, OfficialCountry>,
     val states: Map<Int, OfficialState>,
-    val provinces: Map<Int, OfficialProvince>
+    val provinces: Map<Int, OfficialProvince>,
+    val adjacency: Map<Int, List<Int>> = emptyMap()
 ) {
     val owners: List<String> = states.values.map { it.owner }.filter { it.isNotEmpty() }.distinct()
+
+    fun countryName(tag: String): String = countries[tag]?.name ?: if (tag.isEmpty()) "无主" else tag
 
     /** 把官方国家/州数据灌入触发器/效果运行时，国家与州可被真实脚本引用。 */
     fun toScriptWorld(): ScriptWorld {
@@ -121,7 +124,14 @@ class OfficialWorld(
                     p[5], p[6], p[7].toIntOrNull() ?: 0
                 )
             }
-            return OfficialWorld(countries, states, provinces)
+            val adjacency = HashMap<Int, List<Int>>()
+            rows("state_adjacency") { p ->
+                if (p.size < 2) return@rows
+                val sid = p[0].toIntOrNull() ?: return@rows
+                adjacency[sid] = if (p[1].isEmpty()) emptyList()
+                else p[1].split(",").mapNotNull { it.toIntOrNull() }
+            }
+            return OfficialWorld(countries, states, provinces, adjacency)
         }
     }
 }
