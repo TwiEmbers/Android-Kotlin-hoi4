@@ -6,6 +6,10 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.InputListener
@@ -15,6 +19,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.math.Vector2
@@ -37,14 +42,21 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val root = Group()
     private val world = OfficialWorld.load()
     private val background = Image(ui.drawable(Color(0.02f, 0.025f, 0.03f, 1f)))
-    private val topBar = Image(ui.topBarNine)
+    private val topBar = Image(ui.officialTopbarDrawable ?: ui.topBarNine)
     private val bottomBar = Image(ui.officialBottomBarDrawable ?: ui.bottomBarNine)
     private val mapImage: Image
     private val lookup: Pixmap
     private val marker = Image(ui.drawable(Color(1f, 0.83f, 0.25f, 0.9f)))
+    private val unitLayer = UnitLayer()
+    private val provinceHeaderImage = Image(
+        ui.officialProvinceHeader ?: ui.drawable(Color(0.08f, 0.09f, 0.08f, 0.85f))
+    )
 
     private val topLabel: Label
+    private val statIcons = mutableListOf<Image?>()
+    private val statLabels = mutableListOf<Label>()
     private val infoLabel: Label
+    private val stateHeaderLabel: Label
     private val backButton: TextButton
     private val recruitButton: TextButton
     private val actionButton: TextButton
@@ -52,6 +64,11 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val zoomInButton: TextButton
     private val zoomResetButton: TextButton
     private val speedButtons = arrayOfNulls<TextButton>(6)
+    private val speedPips = mutableListOf<Image>()
+    private var speedPanelImage: Image? = null
+    private var speedPauseImage: Image? = null
+    private var officialSpeed = false
+    private var resumeSpeed = 1
 
     private val selectGroup = Group()
     private val countryLabel: Label
@@ -90,6 +107,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         stage.addActor(root)
         root.addActor(mapImage)
         root.addActor(marker)
+        unitLayer.touchable = Touchable.disabled
+        root.addActor(unitLayer)
         topBar.touchable = Touchable.enabled
         bottomBar.touchable = Touchable.enabled
         root.addActor(topBar)
@@ -111,6 +130,20 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             setAlignment(Align.left)
         }
         root.addActor(topLabel)
+        val statTextureIndex = listOf(0, 1, 4) // 政治点 / 人力 / 师（装备图标）
+        for (idx in statTextureIndex) {
+            val texture = ui.officialStatTextures.getOrNull(idx)
+            val icon = if (texture != null) {
+                Image(TextureRegionDrawable(TextureRegion(texture)))
+            } else null
+            if (icon != null) {
+                root.addActor(icon)
+            }
+            statIcons.add(icon)
+            val label = Label("", ui.labelStyle(fonts.small, ui.text))
+            root.addActor(label)
+            statLabels.add(label)
+        }
 
         val speedLabels = listOf("暂停", "1", "2", "3", "4", "5")
         for (i in speedLabels.indices) {
@@ -119,10 +152,49 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
                 override fun clicked(event: InputEvent?, x: Float, y: Float) {
                     game.sounds.play("click")
                     campaign?.speed = i
+                    if (i > 0) resumeSpeed = i
                     updateHud()
                 }
             })
             root.addActor(speedButtons[i])
+        }
+        val speedPanel = ui.officialSpeedPanelDrawable
+        val speedPlay = ui.officialSpeedPlayDrawable
+        val speedPause = ui.officialSpeedPauseDrawable
+        val speedPip = ui.officialSpeedPipDrawable
+        if (speedPanel != null && speedPlay != null && speedPause != null && speedPip != null) {
+            officialSpeed = true
+            speedPanelImage = Image(speedPanel).apply { isVisible = false }
+            root.addActor(speedPanelImage)
+            speedPauseImage = Image(speedPlay).apply { isVisible = false }
+            speedPauseImage?.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                    game.sounds.play("click")
+                    val c = campaign ?: return
+                    if (c.speed == 0) {
+                        c.speed = if (resumeSpeed > 0) resumeSpeed else 1
+                    } else {
+                        resumeSpeed = c.speed
+                        c.speed = 0
+                    }
+                    updateHud()
+                }
+            })
+            root.addActor(speedPauseImage)
+            for (i in 1..5) {
+                val pip = Image(speedPip).apply { isVisible = false }
+                val target = i
+                pip.addListener(object : ClickListener() {
+                    override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                        game.sounds.play("click")
+                        campaign?.speed = target
+                        resumeSpeed = target
+                        updateHud()
+                    }
+                })
+                root.addActor(pip)
+                speedPips.add(pip)
+            }
         }
 
         recruitButton = TextButton("征兵", ui.tinyButton)
@@ -184,6 +256,12 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             setAlignment(Align.topLeft)
         }
         root.addActor(infoLabel)
+        provinceHeaderImage.isVisible = false
+        root.addActor(provinceHeaderImage)
+        stateHeaderLabel = Label("", ui.labelStyle(fonts.small, ui.accent))
+        stateHeaderLabel.setAlignment(Align.left)
+        stateHeaderLabel.isVisible = false
+        root.addActor(stateHeaderLabel)
 
         // 国家选择面板
         selectGroup.setSize(1280f, 720f)
@@ -457,6 +535,9 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val c = campaign
         if (!started || c == null) {
             topLabel.setText("官方世界 · 选择国家（1936）")
+            for (l in statLabels) l.setText("")
+            provinceHeaderImage.isVisible = false
+            stateHeaderLabel.isVisible = false
             infoLabel.setText(
                 if (selectedCountryTag == null)
                     "点击地图上的国家选择；也可以使用随机国家 / 随机主要国家。"
@@ -465,18 +546,22 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             )
             return
         }
-        topLabel.setText(
-            "${c.countryName(c.playerTag)}  ${c.dateLabel()}  政治点 ${c.politicalPower[c.playerTag] ?: 0}  " +
-                "人力 ${c.manpower[c.playerTag] ?: 0}  师 ${c.totalDivisions(c.playerTag)}  速度 ${c.speed}"
-        )
+        topLabel.setText("${c.countryName(c.playerTag)}  ${c.dateLabel()}")
+        statLabels.getOrNull(0)?.setText("${c.politicalPower[c.playerTag] ?: 0}")
+        statLabels.getOrNull(1)?.setText("${c.manpower[c.playerTag] ?: 0}")
+        statLabels.getOrNull(2)?.setText("${c.totalDivisions(c.playerTag)}")
+        provinceHeaderImage.isVisible = true
+        stateHeaderLabel.isVisible = true
         val sb = StringBuilder()
         if (selectedState < 0) {
+            stateHeaderLabel.setText("未选择州")
             sb.append("点击地图上的州；选择己方州后可以征兵或进军。")
         } else {
             val st = world.states[selectedState]
             val owner = c.ownerOf(selectedState)
             val army = c.armyOf(selectedState)
-            sb.append("选中：${st?.name ?: "州 #$selectedState"}  ·  ${c.countryName(owner)}  ·  驻军 $army 个师")
+            stateHeaderLabel.setText(st?.name ?: "州 #$selectedState")
+            sb.append("所有者：${c.countryName(owner)}  ·  驻军 $army 个师")
             if (st != null) sb.append("  ·  胜利点 ${st.vp}")
             sb.append("\n相邻：")
             sb.append(c.neighbors(selectedState).take(8).joinToString("、") { stateOf(it) })
@@ -484,7 +569,18 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         }
         if (c.lastMessage.isNotEmpty()) sb.append("\n").append(c.lastMessage)
         infoLabel.setText(sb.toString())
-        for (i in speedButtons.indices) speedButtons[i]?.setChecked(c.speed == i)
+        if (officialSpeed) {
+            speedPauseImage?.setDrawable(
+                (if (c.speed == 0) ui.officialSpeedPlayDrawable
+                 else ui.officialSpeedPauseDrawable)!!
+            )
+            for (i in speedPips.indices) {
+                speedPips[i].color = if (c.speed == i + 1) Color.WHITE
+                else Color(0.30f, 0.30f, 0.30f, 0.75f)
+            }
+        } else {
+            for (i in speedButtons.indices) speedButtons[i]?.setChecked(c.speed == i)
+        }
         actionButton.setText(if (actionMode) "取消进军" else "进军")
     }
 
@@ -499,14 +595,41 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         mapImage.setSize(mapImage.width, mapImage.height)
         topBar.setBounds(0f, H - topH - safe[2], W, topH + safe[2])
         bottomBar.setBounds(0f, 0f, W, bottomH)
+        unitLayer.setBounds(0f, 0f, W, H)
         backButton.setBounds(safe[0] + 12f, H - safe[2] - 44f, 64f, 32f)
-        topLabel.setBounds(safe[0] + 86f, H - safe[2] - 44f, W - safe[0] - safe[1] - 390f, 32f)
-        var sx = W - safe[1] - 280f
-        for (i in speedButtons.indices) {
-            val w = if (i == 0) 58f else 40f
-            speedButtons[i]?.setBounds(sx, H - safe[2] - 42f, w, 30f)
-            speedButtons[i]?.isVisible = started
-            sx += w + 4f
+        topLabel.setBounds(safe[0] + 86f, H - safe[2] - 44f, 210f, 32f)
+        val statX = safe[0] + 306f
+        for (i in 0..2) {
+            val icon = statIcons.getOrNull(i)
+            icon?.isVisible = started
+            icon?.setBounds(statX + i * 142f, H - safe[2] - 39f, 22f, 22f)
+            val label = statLabels.getOrNull(i)
+            label?.isVisible = started
+            label?.setBounds(statX + i * 142f + 27f, H - safe[2] - 44f, 108f, 30f)
+        }
+        val speedTotal = if (officialSpeed) 260f else 280f
+        val speedX = W - safe[1] - 14f - speedTotal
+        if (officialSpeed) {
+            for (b in speedButtons) b?.isVisible = false
+            speedPanelImage?.isVisible = started
+            speedPanelImage?.setBounds(speedX, H - safe[2] - 46f, 260f, 38f)
+            speedPauseImage?.isVisible = started
+            speedPauseImage?.setBounds(speedX + 8f, H - safe[2] - 43f, 54f, 30f)
+            for (i in speedPips.indices) {
+                speedPips[i].isVisible = started
+                speedPips[i].setBounds(speedX + 70f + i * 36f, H - safe[2] - 35f, 28f, 12f)
+            }
+        } else {
+            var sx = speedX
+            for (i in speedButtons.indices) {
+                val w = if (i == 0) 58f else 40f
+                speedButtons[i]?.setBounds(sx, H - safe[2] - 42f, w, 30f)
+                speedButtons[i]?.isVisible = started
+                sx += w + 4f
+            }
+            speedPanelImage?.isVisible = false
+            speedPauseImage?.isVisible = false
+            for (p in speedPips) p.isVisible = false
         }
         recruitButton.setBounds(safe[0] + 12f, bottomH + 10f, 78f, 38f)
         actionButton.setBounds(safe[0] + 96f, bottomH + 10f, 104f, 38f)
@@ -518,7 +641,9 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         zoomOutButton.isVisible = true
         zoomInButton.isVisible = true
         zoomResetButton.isVisible = true
-        infoLabel.setBounds(safe[0] + 14f, 12f, W - safe[0] - safe[1] - 28f, bottomH - 24f)
+        provinceHeaderImage.setBounds(safe[0] + 14f, bottomH - 38f, 360f, 28f)
+        stateHeaderLabel.setBounds(safe[0] + 26f, bottomH - 36f, 336f, 24f)
+        infoLabel.setBounds(safe[0] + 14f, 10f, W - safe[0] - safe[1] - 28f, bottomH - 52f)
 
         if (!started) {
             if (!viewReady) resetMapFit()
@@ -540,6 +665,63 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             if (!viewReady) resetMapFit()
         }
         updateHud()
+    }
+
+    /** 用官方地图计数牌 + 步兵图标 + 师数量把州级驻军画在地图上。 */
+    private inner class UnitLayer : Actor() {
+        private val layout = GlyphLayout()
+
+        override fun draw(batch: Batch, parentAlpha: Float) {
+            val c = campaign ?: return
+            if (!started) return
+            val counter = ui.officialUnitCounter ?: return
+            val selectedCounter = ui.officialUnitCounterSelected
+            val infantry = ui.officialUnitInfantry
+            val drawAll = mapImage.width > stage.viewport.worldWidth * 1.6f
+            val br = batch.color.r
+            val bg = batch.color.g
+            val bb = batch.color.b
+            val ba = batch.color.a
+            val viewW = stage.viewport.worldWidth
+            val viewH = stage.viewport.worldHeight
+            val font = fonts.tiny
+            val fr = font.color.r
+            val fg = font.color.g
+            val fb = font.color.b
+            val fa = font.color.a
+            for ((sid, owner) in c.owners) {
+                if (owner.isEmpty()) continue
+                val army = c.armyOf(sid)
+                if (army <= 0) continue
+                if (!drawAll && owner != c.playerTag && sid != selectedState && army < 3) continue
+                val uv = world.centers[sid] ?: continue
+                val sx = mapImage.x + uv[0] * mapImage.width
+                val sy = mapImage.y + uv[1] * mapImage.height
+                if (sx < 0f || sx > viewW || sy < 0f || sy > viewH) continue
+                val w = 46f
+                val h = 16f
+                val x = sx - w / 2f
+                val y = sy - h / 2f
+                if (sid == selectedState && selectedCounter != null) {
+                    batch.color.set(1f, 1f, 1f, parentAlpha)
+                    selectedCounter.draw(batch, x - 8f, y - 4f, w + 16f, h + 8f)
+                }
+                val color = world.countries[owner]?.color ?: 0x909090
+                val cr = ((color ushr 16) and 0xFF) / 255f
+                val cg = ((color ushr 8) and 0xFF) / 255f
+                val cb = (color and 0xFF) / 255f
+                batch.color.set(cr, cg, cb, parentAlpha)
+                counter.draw(batch, x, y, w, h)
+                batch.color.set(1f, 1f, 1f, parentAlpha)
+                infantry?.draw(batch, x + 2f, y + 4f, 20f, 8f)
+                val text = army.toString()
+                layout.setText(font, text)
+                font.color.set(1f, 0.95f, 0.78f, parentAlpha)
+                font.draw(batch, layout, x + w - layout.width - 3f, y + h - 4f)
+            }
+            font.color.set(fr, fg, fb, fa)
+            batch.color.set(br, bg, bb, ba)
+        }
     }
 
     override fun show() {

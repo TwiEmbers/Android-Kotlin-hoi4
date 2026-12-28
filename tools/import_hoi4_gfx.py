@@ -33,6 +33,10 @@ FILES = {
     "frontend_panel_button_center.dds": ("button_official.png", None),
     "country_selection_bg.dds": ("country_selection_bg.png", None),
     "country_selection_minor_entry.dds": ("country_selection_entry.png", None),
+    "province_header.dds": ("province_header.png", None),
+    "onmap_unit_counter.dds": ("unit_counter.png", None),
+    "onmap_unit_counter_selected.dds": ("unit_counter_selected.png", None),
+    "counters/divisions_small/onmap_unit_infantry_icon.dds": ("unit_infantry_icon.png", None),
 }
 
 

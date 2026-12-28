@@ -131,6 +131,10 @@ class UiKit(val fonts: Fonts) {
     val officialSelectDate1936: Drawable? = optionalDrawable("hoi4_gfx/select_date_1936.png")
     val officialSelectDate1939: Drawable? = optionalDrawable("hoi4_gfx/select_date_1939.png")
     val officialCountrySelectBg: Drawable? = optionalDrawable("hoi4_gfx/country_selection_bg.png")
+    val officialProvinceHeader: Drawable? = optionalDrawable("hoi4_gfx/province_header.png")
+    val officialUnitCounter: Drawable? = optionalDrawable("hoi4_gfx/unit_counter.png")
+    val officialUnitCounterSelected: Drawable? = optionalDrawable("hoi4_gfx/unit_counter_selected.png")
+    val officialUnitInfantry: Drawable? = optionalDrawable("hoi4_gfx/unit_infantry_icon.png")
     val officialBottomBarDrawable: Drawable? = optionalTexture("hoi4_gfx/bottom_bar.png")?.let {
         NinePatchDrawable(NinePatch(it, 16, 16, 16, 16))
     }

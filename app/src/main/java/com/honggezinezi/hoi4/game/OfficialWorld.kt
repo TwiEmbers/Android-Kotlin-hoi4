@@ -41,7 +41,8 @@ class OfficialWorld(
     val countries: Map<String, OfficialCountry>,
     val states: Map<Int, OfficialState>,
     val provinces: Map<Int, OfficialProvince>,
-    val adjacency: Map<Int, List<Int>> = emptyMap()
+    val adjacency: Map<Int, List<Int>> = emptyMap(),
+    val centers: Map<Int, FloatArray> = emptyMap()
 ) {
     val owners: List<String> = states.values.map { it.owner }.filter { it.isNotEmpty() }.distinct()
 
@@ -131,7 +132,15 @@ class OfficialWorld(
                 adjacency[sid] = if (p[1].isEmpty()) emptyList()
                 else p[1].split(",").mapNotNull { it.toIntOrNull() }
             }
-            return OfficialWorld(countries, states, provinces, adjacency)
+            val centers = HashMap<Int, FloatArray>()
+            rows("state_centers") { p ->
+                if (p.size < 3) return@rows
+                val sid = p[0].toIntOrNull() ?: return@rows
+                val u = p[1].toFloatOrNull() ?: return@rows
+                val v = p[2].toFloatOrNull() ?: return@rows
+                centers[sid] = floatArrayOf(u, v)
+            }
+            return OfficialWorld(countries, states, provinces, adjacency, centers)
         }
     }
 }
