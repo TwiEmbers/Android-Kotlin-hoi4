@@ -77,6 +77,15 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val randomMajorButton: TextButton
     private val startButton: TextButton
 
+    private val diploGroup = Group()
+    private val diploBg = Image(ui.officialDiploPanel ?: ui.panelNine)
+    private val diploTitle: Label
+    private val diploName: Label
+    private val diploInfo: Label
+    private val declareButton: TextButton
+    private val diploCloseButton: TextButton
+    private var diploTag: String? = null
+
     private var mapAspect = 2048f / 744f
     private var viewReady = false
     private var started = false
@@ -219,7 +228,10 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
                     c.lastMessage = "该州没有可调动的师"
                 } else {
                     actionMode = !actionMode
-                    if (actionMode) c.lastMessage = "请点击相邻目标州（再点进军取消）"
+                    if (actionMode) {
+                        closeDiplomacy()
+                        c.lastMessage = "请点击相邻目标州（再点进军取消）"
+                    }
                 }
                 updateHud()
             }
@@ -307,6 +319,45 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         // 保存选择面板的位置供 layoutHud 使用
         selectBg.name = "bg"
         selectTitle.name = "title"
+
+        // 外交面板：点击外国州弹出
+        diploGroup.setSize(1280f, 720f)
+        diploGroup.touchable = Touchable.childrenOnly
+        diploGroup.isVisible = false
+        root.addActor(diploGroup)
+        diploBg.touchable = Touchable.enabled
+        diploGroup.addActor(diploBg)
+        diploTitle = Label("外交", ui.labelStyle(fonts.ui, ui.accent))
+        diploTitle.setAlignment(Align.center)
+        diploGroup.addActor(diploTitle)
+        diploName = Label("", ui.labelStyle(fonts.ui, ui.text))
+        diploName.setAlignment(Align.center)
+        diploGroup.addActor(diploName)
+        diploInfo = Label("", ui.labelStyle(fonts.small, ui.text)).apply {
+            setWrap(true)
+            setAlignment(Align.topLeft)
+        }
+        diploGroup.addActor(diploInfo)
+        declareButton = TextButton("宣战", ui.normalButton)
+        declareButton.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.sounds.play("click")
+                val c = campaign ?: return
+                val target = diploTag ?: return
+                c.declareWar(c.playerTag, target)
+                updateDiploPanel()
+                updateHud()
+            }
+        })
+        diploGroup.addActor(declareButton)
+        diploCloseButton = TextButton("关闭", ui.normalButton)
+        diploCloseButton.addListener(object : ClickListener() {
+            override fun clicked(event: InputEvent?, x: Float, y: Float) {
+                game.sounds.play("click")
+                closeDiplomacy()
+            }
+        })
+        diploGroup.addActor(diploCloseButton)
 
         mapImage.addListener(object : InputListener() {
             var lastX = 0f
@@ -404,12 +455,43 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         )
     }
 
+    private fun openDiplomacy(tag: String) {
+        diploTag = tag
+        diploGroup.isVisible = true
+        updateDiploPanel()
+        layoutHud()
+    }
+
+    private fun closeDiplomacy() {
+        diploTag = null
+        diploGroup.isVisible = false
+    }
+
+    private fun updateDiploPanel() {
+        val tag = diploTag ?: return
+        val c = campaign ?: return
+        val country = world.countries[tag]
+        val states = world.states.values.count { it.owner == tag }
+        val major = if (states >= 20) "主要国家" else "次要国家"
+        val war = c.atWar(c.playerTag, tag)
+        diploName.setText("${world.countryName(tag)}（$tag）")
+        diploInfo.setText(
+            "$major · $states 个州\n" +
+                "首都：${stateOf(country?.capitalState ?: 0)}\n" +
+                "关系：${if (war) "战争状态" else "和平"}\n" +
+                "点击「宣战」后，部署在相邻州的部队才能进攻该国。"
+        )
+        declareButton.setText(if (war) "已处于战争" else "宣战")
+        declareButton.isDisabled = war || states == 0
+    }
+
     private fun startCampaign() {
         val tag = selectedCountryTag ?: return
         if (started) return
         campaign = OfficialCampaign(world, tag)
         started = true
         selectGroup.isVisible = false
+        closeDiplomacy()
         selectedState = world.countries[tag]?.capitalState ?: -1
         marker.isVisible = false
         actionMode = false
@@ -473,7 +555,7 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val imgH = mapImage.height
         val minW = stage.viewport.worldWidth * 0.35f
         // 官方地图原生 5632 宽；限制到 5 倍，接近原图分辨率避免拉伸模糊
-        val maxW = stage.viewport.worldWidth * 5f
+        val maxW = stage.viewport.worldWidth * 10f
         val newW = (imgW * factor).coerceIn(minW, maxW)
         val newH = newW / mapAspect
         val fx = ((sx - imgX) / imgW).coerceIn(0f, 1f)
@@ -526,9 +608,16 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             c.moveOrAttack(selectedState, stateId)
             actionMode = false
             selectedState = stateId
+            closeDiplomacy()
         } else {
             selectedState = stateId
             actionMode = false
+            val owner = c.ownerOf(stateId)
+            if (owner.isNotEmpty() && owner != c.playerTag) {
+                openDiplomacy(owner)
+            } else {
+                closeDiplomacy()
+            }
         }
         updateHud()
     }
@@ -583,6 +672,7 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         } else {
             for (i in speedButtons.indices) speedButtons[i]?.setChecked(c.speed == i)
         }
+        if (diploTag != null) updateDiploPanel()
         actionButton.setText(if (actionMode) "取消进军" else "进军")
     }
 
@@ -646,6 +736,18 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         provinceHeaderImage.setBounds(safe[0] + 14f, bottomH - 38f, 360f, 28f)
         stateHeaderLabel.setBounds(safe[0] + 26f, bottomH - 36f, 336f, 24f)
         infoLabel.setBounds(safe[0] + 14f, 10f, W - safe[0] - safe[1] - 28f, bottomH - 52f)
+        val dpW = 500f
+        val dpH = 300f
+        val dpx = W - safe[1] - dpW - 24f
+        val dpy = H - safe[2] - 70f - dpH
+        diploGroup.setBounds(0f, 0f, W, H)
+        diploBg.setBounds(dpx, dpy, dpW, dpH)
+        diploTitle.setBounds(dpx + 24f, dpy + dpH - 58f, dpW - 48f, 34f)
+        diploName.setBounds(dpx + 24f, dpy + dpH - 104f, dpW - 48f, 40f)
+        diploInfo.setBounds(dpx + 28f, dpy + 78f, dpW - 56f, 112f)
+        declareButton.setBounds(dpx + 36f, dpy + 20f, 180f, 42f)
+        diploCloseButton.setBounds(dpx + dpW - 196f, dpy + 20f, 160f, 42f)
+        diploGroup.isVisible = diploTag != null && started
 
         if (!started) {
             if (!viewReady) resetMapFit()

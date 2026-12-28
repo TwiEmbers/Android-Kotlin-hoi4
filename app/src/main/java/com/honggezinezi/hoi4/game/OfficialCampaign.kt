@@ -18,6 +18,7 @@ class OfficialCampaign(
     val armies = HashMap<Int, Int>()
     val politicalPower = HashMap<String, Int>()
     val manpower = HashMap<String, Int>()
+    val wars = HashSet<String>()
 
     var year = 1936
         private set
@@ -64,6 +65,17 @@ class OfficialCampaign(
 
     fun stateName(stateId: Int): String = world.states[stateId]?.name ?: "州 #$stateId"
 
+    private fun warKey(a: String, b: String) = if (a < b) "$a|$b" else "$b|$a"
+
+    fun atWar(a: String, b: String): Boolean =
+        a.isNotEmpty() && b.isNotEmpty() && a != b && wars.contains(warKey(a, b))
+
+    fun declareWar(a: String, b: String) {
+        if (a.isEmpty() || b.isEmpty() || a == b || atWar(a, b)) return
+        wars.add(warKey(a, b))
+        lastMessage = "${countryName(a)} 向 ${countryName(b)} 宣战"
+    }
+
     fun countryName(tag: String): String =
         world.countries[tag]?.name ?: if (tag.isEmpty()) "无主" else tag
 
@@ -96,6 +108,11 @@ class OfficialCampaign(
         }
         if (!neighbors(from).contains(to)) {
             lastMessage = "目标州不相邻"
+            return false
+        }
+        val targetOwner = ownerOf(to)
+        if (targetOwner.isNotEmpty() && targetOwner != playerTag && !atWar(playerTag, targetOwner)) {
+            lastMessage = "需要先向 ${countryName(targetOwner)} 宣战"
             return false
         }
         val msg = resolve(from, to, true)
@@ -163,6 +180,17 @@ class OfficialCampaign(
             val target = ns[random.nextInt(ns.size)]
             val targetOwner = ownerOf(target)
             if (targetOwner == attacker) continue
+            if (targetOwner.isNotEmpty() && !atWar(attacker, targetOwner)) {
+                // AI 也会逐步宣战，形成动态战争
+                if (random.nextFloat() < 0.25f) {
+                    wars.add(warKey(attacker, targetOwner))
+                    if (attacker == playerTag || targetOwner == playerTag) {
+                        lastMessage = "${countryName(attacker)} 向 ${countryName(targetOwner)} 宣战"
+                    }
+                } else {
+                    continue
+                }
+            }
             if (armyOf(target) > armyOf(sid) && random.nextFloat() < 0.7f) continue
             val msg = resolve(sid, target, false)
             if (attacker == playerTag || targetOwner == playerTag) lastMessage = msg

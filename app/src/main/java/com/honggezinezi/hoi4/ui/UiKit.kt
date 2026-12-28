@@ -135,6 +135,7 @@ class UiKit(val fonts: Fonts) {
     val officialUnitCounter: Drawable? = optionalDrawable("hoi4_gfx/unit_counter.png")
     val officialUnitCounterSelected: Drawable? = optionalDrawable("hoi4_gfx/unit_counter_selected.png")
     val officialUnitInfantry: Drawable? = optionalDrawable("hoi4_gfx/unit_infantry_icon.png")
+    val officialDiploPanel: Drawable? = optionalDrawable("hoi4_gfx/diplo_panel.png")
     val officialBottomBarDrawable: Drawable? = optionalTexture("hoi4_gfx/bottom_bar.png")?.let {
         NinePatchDrawable(NinePatch(it, 16, 16, 16, 16))
     }
