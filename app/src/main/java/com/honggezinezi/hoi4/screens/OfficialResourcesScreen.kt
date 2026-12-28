@@ -14,7 +14,14 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.honggezinezi.hoi4.Hoi4Game
+import com.honggezinezi.hoi4.game.Clausewitz
+import com.honggezinezi.hoi4.game.EffectExecutor
+import com.honggezinezi.hoi4.game.ScriptLibrary
+import com.honggezinezi.hoi4.game.ScriptScope
+import com.honggezinezi.hoi4.game.ScriptWorld
+import com.honggezinezi.hoi4.game.TriggerEvaluator
 import java.io.InputStreamReader
+import java.util.Random
 import java.util.zip.ZipInputStream
 
 /** 官方资源测试包的自检入口：确认资源已内置，并列出当前引擎移植进度。 */
@@ -78,11 +85,42 @@ class OfficialResourcesScreen(private val game: Hoi4Game) : ScreenAdapter() {
         sb.append("✓ 官方地图查看器（省份查询、鼠标/触屏操作）\n")
         sb.append("✓ 原版文本资料库（事件 / 国策 / 决议）\n")
         sb.append("✓ Clausewitz 脚本语法解析器\n")
-        sb.append("○ 触发器 / 效果解释器：尚未完成\n")
+        sb.append("✓ 触发器 / 效果解释器：基础子集已实现，运行时自检")
+        sb.append(if (runtimeSelfTest()) "通过\n" else "失败\n")
         sb.append("○ 官方事件 / 国策 / 决议执行：尚未完成\n")
         sb.append("○ 官方世界主战役：尚未完成\n\n")
         sb.append("官方原版数据当前只用于查看与解析测试；主战役仍是 Android 友好 Mod。")
         return sb.toString()
+    }
+
+    /** 在手机上直接跑一段合成的 trigger/effect 脚本，确认解释器核心可用。 */
+    private fun runtimeSelfTest(): Boolean {
+        return try {
+            val definitions = Clausewitz.parse(
+                "test_effect = { add_political_power = 5 set_country_flag = self_test }\n" +
+                    "test_trigger = { has_country_flag = self_test }"
+            )
+            val library = ScriptLibrary()
+            library.addEffects(definitions)
+            library.addTriggers(definitions)
+            val world = ScriptWorld()
+            val germany = world.country("GER")
+            val triggers = TriggerEvaluator(library)
+            val effects = EffectExecutor(library, triggers, Random(1L))
+            effects.execute(
+                Clausewitz.parse(
+                    "test_effect = yes\n" +
+                        "if = { limit = { test_trigger = yes } add_stability = 0.1 }\n" +
+                        "country_event = { id = self_test.1 }"
+                ),
+                ScriptScope(world, germany, null, germany, null)
+            )
+            germany.politicalPower == 5f &&
+                germany.flags.contains("self_test") &&
+                world.eventQueue.size == 1
+        } catch (e: Exception) {
+            false
+        }
     }
 
     private fun readZipEntry(zipPath: String, target: String): String? {

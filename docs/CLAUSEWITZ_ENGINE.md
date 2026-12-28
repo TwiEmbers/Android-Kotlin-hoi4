@@ -30,11 +30,19 @@ gfx/
   - `tools/import_hoi4_gfx.py` 从 `gfx/interface/` 挑出顶栏背景与 PP/人力/工厂/装备/建设/紧张度图标，
     转成 `assets/hoi4_gfx/*.png`（本地忽略目录）
   - 有这些贴图时，顶栏自动切换为官方顶栏背景和图标数值布局；没有时回退到自绘 UI
+- 已实现基础触发器/效果解释器：
+  - 文件：`app/src/main/java/com/honggezinezi/hoi4/game/ClausewitzRuntime.kt`
+  - 作用域：国家、州、ROOT / FROM、脚本化触发器/效果
+  - 触发器：AND/OR/NOT、if/limit、tag、旗标、focus、idea、战争、state owner/controller、变量比较等
+  - 效果：政治点、稳定度、战争支持、人力、经验、旗标、idea、变量、事件队列、core、转州、战争目标、吞并等
+  - 已加载官方全部 `scripted_effects`（1,570 个）与 `scripted_triggers`（956 个）
+  - 用官方 956 个脚本化触发器跑过无异常；目前仍有约 118 种触发器键未实现，会记录到 `unsupported`
+  - 自检界面会直接执行一段合成 trigger/effect 脚本并显示结果
 
 ## 下一步
 
 1. **数据根目录层**：按官方路径加载，支持本体 + DLC 的覆盖顺序；在本地忽略目录放官方文件
-2. **解释器**：
+2. **继续完善解释器**：
    - Trigger 解释器：作用域（ROOT / FROM / PREV / 国家 / 州 / 省）、比较、变量、flag、focus/idea/战争/外交判断
    - Effect 解释器：政治点、稳定度、战争支持、工厂、装备、人力、关系、旗标、战争、吞并、core、idea 等
    - `on_actions`、事件触发、国策/决议执行
