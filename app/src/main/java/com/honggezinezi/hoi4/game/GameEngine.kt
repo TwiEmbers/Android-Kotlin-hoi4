@@ -71,7 +71,7 @@ class GameEngine(val playerTag: String = WorldData.PLAYER_TAG) {
     fun saveGame(): Boolean {
         return try {
             val data = SaveData()
-            data.mapId = "natural_earth_55"
+            data.mapId = "natural_earth_150"
             data.year = year
             data.month = month
             data.day = day
@@ -249,7 +249,7 @@ class GameEngine(val playerTag: String = WorldData.PLAYER_TAG) {
                 log("存档版本不兼容，无法读取。")
                 return false
             }
-            if (data.mapId != "natural_earth_55") {
+            if (data.mapId != "natural_earth_150") {
                 log("旧地图存档不兼容，请开始新的战役。")
                 return false
             }

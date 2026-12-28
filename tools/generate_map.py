@@ -127,6 +127,159 @@ REGIONS = [
     ("ALB", ["ALB"], [city("地拉那", 19.82, 41.33, "MOUNTAIN", 4, True, [("INF", 1)])]),
 ]
 
+# 在原 55 省基础上扩充次级区域，同时保持原有省份名称、首都、初始部队不变。
+# key 是 REGIONS 的下标，避免同一国家不同海外领地互相混入。
+EXTRA_CITIES = {
+    0: [  # 德国
+        city("汉堡", 9.99, 53.55, "PLAINS", 6),
+        city("汉诺威", 9.73, 52.37, "PLAINS", 5),
+        city("法兰克福", 8.68, 50.11, "PLAINS", 6),
+        city("斯图加特", 9.18, 48.78, "HILLS", 5),
+        city("德累斯顿", 13.74, 51.05, "HILLS", 5),
+        city("纽伦堡", 11.08, 49.45, "HILLS", 4),
+    ],
+    1: [  # 法国本土
+        city("里尔", 3.06, 50.63, "PLAINS", 5),
+        city("南特", -1.55, 47.22, "PLAINS", 4),
+        city("图卢兹", 1.44, 43.60, "PLAINS", 4),
+        city("第戎", 5.04, 47.32, "HILLS", 4),
+        city("斯特拉斯堡", 7.75, 48.58, "FOREST", 5),
+        city("鲁昂", 1.10, 49.44, "PLAINS", 4),
+    ],
+    2: [  # 法属阿尔及利亚
+        city("奥兰", -0.64, 35.70, "DESERT", 4),
+        city("君士坦丁", 6.61, 36.36, "DESERT", 3),
+    ],
+    3: [  # 英国本土
+        city("曼彻斯特", -2.24, 53.48, "URBAN", 6),
+        city("伯明翰", -1.90, 52.48, "URBAN", 6),
+        city("格拉斯哥", -4.25, 55.86, "HILLS", 5),
+        city("利物浦", -2.99, 53.41, "URBAN", 5),
+        city("布里斯托", -2.59, 51.45, "PLAINS", 4),
+        city("纽卡斯尔", -1.61, 54.98, "PLAINS", 4),
+    ],
+    4: [  # 埃及
+        city("亚历山大", 29.92, 31.20, "DESERT", 5),
+        city("苏伊士", 32.55, 29.97, "DESERT", 3),
+        city("阿斯旺", 32.90, 24.09, "DESERT", 2),
+    ],
+    5: [  # 苏联
+        city("哈尔科夫", 36.23, 49.99, "PLAINS", 7),
+        city("敖德萨", 30.73, 46.48, "PLAINS", 6),
+        city("斯大林格勒", 44.51, 48.71, "PLAINS", 8),
+        city("斯摩棱斯克", 32.05, 54.78, "FOREST", 5),
+        city("沃罗涅日", 39.20, 51.66, "PLAINS", 5),
+        city("雅罗斯拉夫尔", 39.87, 57.63, "FOREST", 4),
+        city("库尔斯克", 36.19, 51.73, "PLAINS", 4),
+        city("塞瓦斯托波尔", 33.53, 44.62, "HILLS", 5),
+        city("埃里温", 44.51, 40.18, "MOUNTAIN", 4),
+        city("第比利斯", 44.79, 41.72, "MOUNTAIN", 4),
+        city("布列斯特", 23.69, 52.10, "FOREST", 4),
+        city("戈梅利", 30.98, 52.43, "FOREST", 3),
+        city("顿涅茨克", 37.80, 48.00, "PLAINS", 5),
+        city("利佩茨克", 39.57, 52.61, "PLAINS", 4),
+    ],
+    6: [  # 意大利本土
+        city("都灵", 7.69, 45.07, "PLAINS", 6),
+        city("热那亚", 8.93, 44.41, "HILLS", 5),
+        city("博洛尼亚", 11.34, 44.49, "PLAINS", 5),
+        city("佛罗伦萨", 11.26, 43.77, "HILLS", 5),
+        city("巴里", 16.87, 41.12, "PLAINS", 4),
+        city("巴勒莫", 13.36, 38.12, "HILLS", 4),
+    ],
+    7: [  # 利比亚
+        city("班加西", 20.07, 32.12, "DESERT", 5),
+        city("托布鲁克", 23.96, 32.08, "DESERT", 3),
+    ],
+    8: [  # 波兰
+        city("格但斯克", 18.65, 54.35, "PLAINS", 5),
+        city("弗罗茨瓦夫", 17.03, 51.11, "PLAINS", 5),
+        city("罗兹", 19.46, 51.76, "PLAINS", 5),
+        city("卢布林", 22.57, 51.25, "PLAINS", 4),
+    ],
+    9: [  # 西班牙
+        city("塞维利亚", -5.98, 37.39, "PLAINS", 6),
+        city("瓦伦西亚", -0.38, 39.47, "PLAINS", 5),
+        city("毕尔巴鄂", -2.93, 43.26, "HILLS", 4),
+        city("萨拉戈萨", -0.88, 41.65, "HILLS", 4),
+        city("拉科鲁尼亚", -8.41, 43.36, "HILLS", 4),
+    ],
+    10: [city("波尔图", -8.61, 41.15, "PLAINS", 5)],
+    11: [
+        city("科克", -8.47, 51.90, "PLAINS", 4),
+        city("戈尔韦", -9.05, 53.27, "PLAINS", 3),
+    ],
+    12: [city("鹿特丹", 4.48, 51.92, "PLAINS", 5)],
+    13: [
+        city("安特卫普", 4.40, 51.22, "PLAINS", 5),
+        city("列日", 5.57, 50.63, "HILLS", 4),
+    ],
+    14: [city("奥胡斯", 10.20, 56.16, "PLAINS", 4)],
+    15: [
+        city("特隆赫姆", 10.40, 63.30, "MOUNTAIN", 4),
+        city("斯塔万格", 5.73, 58.97, "MOUNTAIN", 4),
+    ],
+    16: [
+        city("马尔默", 13.00, 55.60, "PLAINS", 5),
+        city("乌普萨拉", 17.64, 59.86, "FOREST", 4),
+    ],
+    17: [
+        city("图尔库", 22.27, 60.45, "FOREST", 5),
+        city("坦佩雷", 23.76, 61.50, "FOREST", 4),
+    ],
+    18: [
+        city("布尔诺", 16.61, 49.20, "HILLS", 5),
+        city("俄斯特拉发", 18.29, 49.83, "HILLS", 4),
+        city("科希策", 21.26, 48.72, "HILLS", 4),
+    ],
+    19: [
+        city("格拉茨", 15.44, 47.07, "MOUNTAIN", 5),
+        city("因斯布鲁克", 11.40, 47.27, "MOUNTAIN", 4),
+    ],
+    20: [
+        city("德布勒森", 21.63, 47.53, "PLAINS", 4),
+        city("塞格德", 20.15, 46.25, "PLAINS", 4),
+    ],
+    21: [
+        city("萨拉热窝", 18.41, 43.86, "HILLS", 5),
+        city("卢布尔雅那", 14.51, 46.06, "HILLS", 4),
+        city("斯科普里", 21.43, 42.00, "HILLS", 4),
+        city("斯普利特", 16.44, 43.51, "HILLS", 4),
+    ],
+    22: [
+        city("雅西", 27.60, 47.16, "PLAINS", 5),
+        city("蒂米什瓦拉", 21.23, 45.75, "PLAINS", 4),
+        city("康斯坦察", 28.63, 44.18, "PLAINS", 4),
+    ],
+    23: [
+        city("普罗夫迪夫", 24.75, 42.15, "HILLS", 4),
+        city("瓦尔纳", 27.91, 43.21, "PLAINS", 4),
+    ],
+    24: [
+        city("塞萨洛尼基", 22.94, 40.64, "HILLS", 5),
+        city("帕特雷", 21.73, 38.25, "MOUNTAIN", 3),
+    ],
+    25: [
+        city("伊兹密尔", 27.14, 38.42, "PLAINS", 5),
+        city("布尔萨", 29.06, 40.19, "HILLS", 4),
+        city("阿达纳", 35.32, 37.00, "PLAINS", 4),
+        city("特拉布宗", 39.72, 41.00, "MOUNTAIN", 3),
+    ],
+    26: [
+        city("维尔纽斯", 25.28, 54.69, "FOREST", 5),
+        city("考纳斯", 23.90, 54.90, "FOREST", 4),
+        city("塔尔图", 26.72, 58.38, "FOREST", 3),
+    ],
+    27: [
+        city("苏黎世", 8.54, 47.37, "MOUNTAIN", 5),
+        city("日内瓦", 6.14, 46.20, "MOUNTAIN", 4),
+    ],
+    28: [city("都拉斯", 19.45, 41.32, "PLAINS", 3)],
+}
+
+for _idx, _extra in EXTRA_CITIES.items():
+    REGIONS[_idx][2].extend(_extra)
+
 # 远距离海上通道（省份名）
 SEA_LINKS = [
     ("伦敦", "开罗"),
@@ -216,6 +369,7 @@ for tag, codes, cities in REGIONS:
             cell = vcells.geoms[i].intersection(geom)
             if cell.is_empty:
                 # 保底：使用整个区域
+                print("WARN empty Voronoi cell, fallback to whole region:", tag, c["name"])
                 cell = geom
             cell_geoms.append(cell.buffer(0))
     for c, cell in zip(cities, cell_geoms):
@@ -321,6 +475,31 @@ for code, g in features.items():
     except Exception:
         pass
 
+# 给省界与海岸线加一点平滑扰动，避免 Voronoi 边界过于笔直；
+# 同一个连续变换作用于全部多边形，保持邻接关系不变。
+def warp_xy(x, y):
+    dx = (5.5 * math.sin(y * 0.048) +
+          3.0 * math.sin((x + y) * 0.075) +
+          2.0 * math.sin(y * 0.15 + 0.7))
+    dy = (5.5 * math.sin(x * 0.041 + 0.5) +
+          3.0 * math.cos((x - y) * 0.07) +
+          2.0 * math.cos(x * 0.125 + 1.2))
+    return [round(max(0.0, min(1000.0, x + dx)), 1),
+            round(max(0.0, min(640.0, y + dy)), 1)]
+
+
+for p in provinces:
+    p["polygons"] = [
+        [warp_xy(x, y) for x, y in pts] for pts in p["polygons"]
+    ]
+neutral = [
+    [warp_xy(x, y) for x, y in pts] for pts in neutral
+]
+
+names = [p["name"] for p in provinces]
+if len(names) != len(set(names)):
+    raise RuntimeError("duplicate province names")
+
 data = dict(
     provinces=provinces,
     adjacency=sorted([list(e) for e in adjacency]),
@@ -350,8 +529,14 @@ lines.append("        val vp: Int,")
 lines.append("        val polygons: List<FloatArray>")
 lines.append("    )")
 lines.append("")
-lines.append("    val provinces: List<ProvinceData> = listOf(")
-for p in provinces:
+lines.append("    private fun p(")
+lines.append("        id: Int, name: String, owner: String, terrain: String, vp: Int,")
+lines.append("        vararg polys: FloatArray")
+lines.append("    ) = ProvinceData(id, name, owner, terrain, vp, polys.toList())")
+lines.append("")
+
+
+def poly_text(p):
     poly_texts = []
     for pts in p["polygons"]:
         vals = []
@@ -359,25 +544,55 @@ for p in provinces:
             vals.append(fnum(x))
             vals.append(fnum(y))
         poly_texts.append("floatArrayOf(" + ",".join(vals) + ")")
-    lines.append(
-        f'        ProvinceData({p["id"]}, "{p["name"]}", "{p["owner"]}", "{p["terrain"]}", {p["vp"]}, '
-        f'listOf({", ".join(poly_texts)})),'
-    )
-lines.append("    )")
+    return poly_texts
+
+
+# JVM 单方法 64KB 限制：把省份拆成多个函数，避免 <clinit> 过大
+province_chunks = []
+current = []
+current_points = 0
+for p in provinces:
+    pts_count = sum(len(pts) for pts in p["polygons"])
+    if current and (current_points + pts_count > 900 or len(current) >= 30):
+        province_chunks.append(current)
+        current = []
+        current_points = 0
+    current.append(p)
+    current_points += pts_count
+if current:
+    province_chunks.append(current)
+
+for ci, chunk in enumerate(province_chunks):
+    lines.append(f"    private fun provinces{ci}(): List<ProvinceData> = listOf(")
+    for p in chunk:
+        poly_texts = poly_text(p)
+        lines.append(
+            f'        p({p["id"]}, "{p["name"]}", "{p["owner"]}", "{p["terrain"]}", {p["vp"]}, '
+            f'{", ".join(poly_texts)}),'
+        )
+    lines.append("    )")
+    lines.append("")
+
+lines.append(
+    "    val provinces: List<ProvinceData> = " +
+    " + ".join(f"provinces{i}()" for i in range(len(province_chunks)))
+)
 lines.append("")
-lines.append("    val adjacency: List<Pair<Int, Int>> = listOf(")
+lines.append("    private fun adjacencyList(): List<Pair<Int, Int>> = listOf(")
 adj_list = sorted(adjacency)
 for i in range(0, len(adj_list), 8):
     chunk = adj_list[i:i + 8]
     lines.append("        " + ", ".join(f"{a} to {b}" for a, b in chunk) + ",")
 lines.append("    )")
+lines.append("    val adjacency: List<Pair<Int, Int>> = adjacencyList()")
 lines.append("")
-lines.append("    val seaEdges: List<Pair<Int, Int>> = listOf(")
+lines.append("    private fun seaEdgeList(): List<Pair<Int, Int>> = listOf(")
 sea_list = sorted(sea_edges)
 for i in range(0, len(sea_list), 8):
     chunk = sea_list[i:i + 8]
     lines.append("        " + ", ".join(f"{a} to {b}" for a, b in chunk) + ",")
 lines.append("    )")
+lines.append("    val seaEdges: List<Pair<Int, Int>> = seaEdgeList()")
 lines.append("}")
 open(KOTLIN, "w", encoding="utf-8").write("\n".join(lines) + "\n")
 

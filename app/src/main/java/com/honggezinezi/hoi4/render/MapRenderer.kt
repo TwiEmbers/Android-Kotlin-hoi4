@@ -142,7 +142,12 @@ class MapRenderer(
             val bh = provinceHeights[p.id] ?: 60f
             // 缩小时只显示重要省份（胜利点>=10），放大后显示所有放得下的省份；选中省份始终显示
             val fits = layout.width <= bw * 1.15f && layout.height <= bh * 1.5f
-            val show = p.id == selectedId || fits
+            val isCapital = engine.countries.values.any {
+                it.alive && it.capitalProvinceId == p.id
+            }
+            val important = p.victoryPoints >= 10 || isCapital
+            // 放大后才显示所有放得下的名字；缩小时只显示首都和重要胜利点，避免 150 省标签挤成一团。
+            val show = p.id == selectedId || (fits && (important || camera.zoom < 0.95f))
             if (!show) continue
             fonts.mapName.setColor(shadowColor)
             val tx = p.cx - layout.width / 2f

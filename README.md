@@ -36,13 +36,13 @@
 | 地图生成预览 | UI 贴图风格预览 |
 | :---: | :---: |
 | <img src="docs/map_preview.png" width="100%"> | <img src="docs/ui_textures.png" width="100%"> |
-| 55 个省份、26 个国家，基于 Natural Earth 的真实国界 | 面板、按钮、顶栏、徽章、兵牌全部为程序化原创贴图 |
+| 150 个省份、26 个国家，基于 Natural Earth 的真实国界，次级区域更密、省界带平滑扰动 | 面板、按钮、顶栏、徽章、兵牌全部为程序化原创贴图 |
 
 ## 已实现的系统
 
 | 模块 | 内容 |
 | --- | --- |
-| 地图与时间 | 55 省 / 26 国；1936-01-01 开局；暂停与 1~5 倍速；按小时结算；手机端地图可折叠右侧面板、按钮缩放、双击放大、单指拖动与双指捏合 |
+| 地图与时间 | 150 省 / 26 国；1936-01-01 开局；暂停与 1~5 倍速；按小时结算；手机端地图可折叠右侧面板、按钮缩放、双击放大、单指拖动与双指捏合 |
 | 政治与内政 | 4 种意识形态、四党支持率、选举、稳定度、战争支持度、执政党宣传、兵役/经济法案、政治决议 |
 | 经济与资源 | 6 种战略资源（钢/油/橡胶/铝/钨/铬）、资源满足率、贸易协定（10 政治 + 1 民工）、民用/军用工厂、装备与建设 |
 | 陆军与编制 | 4 种师模板（步兵师/七步二炮/装甲师/四十宽主力师）、战斗宽度上限、预备队；训练队列；补给网络、包围断补给、损耗、抵抗 |
@@ -164,12 +164,13 @@ python3 tools/import_hoi4_map.py \
 
 | 脚本 | 作用 |
 | --- | --- |
-| `tools/generate_map.py` | 从 Natural Earth 50m 数据生成 55 省地图与 `MapGeometry.kt` |
+| `tools/generate_map.py` | 从 Natural Earth 50m 数据生成 150 省地图与 `MapGeometry.kt` |
 | `tools/generate_art.py` | 程序化生成地图贴图、国旗、面板、按钮、顶栏、徽章、兵牌 |
 | `tools/generate_branding.py` | 生成启动图标、仓库横幅、Logo |
 | `tools/import_hoi4.py` | 解析用户自备的钢4文本/脚本，生成原版资料库数据包 |
 | `tools/import_hoi4_map.py` | 解析用户自备的钢4地图/州/国家数据，生成原版地图预览与查看器数据 |
 | `tools/import_hoi4_gfx.py` | 从 `gfx/interface` 挑选核心 UI 贴图（顶栏/图标）转为 Android PNG |
+| `tools/render_map_preview.py` | 从地形贴图和省份数据生成带名称的 `docs/map_preview.png` |
 
 依赖 Python 3、Pillow、shapely（地图脚本还需要 Natural Earth 数据）。地图与 UI 贴图都是程序化生成的，不依赖官方素材。
 
