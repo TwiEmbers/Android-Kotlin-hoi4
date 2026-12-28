@@ -94,11 +94,15 @@ class UiKit(val fonts: Fonts) {
     val panelModalNine: NinePatchDrawable = nine("ui/panel_modal.png", 24)
     val topBarNine: NinePatchDrawable = nine("ui/topbar.png", 18)
     val bottomBarNine: NinePatchDrawable = nine("ui/bottombar.png", 18)
-    private val buttonUp: NinePatchDrawable = nine("ui/button_up.png", 16)
-    private val buttonOver: NinePatchDrawable = nine("ui/button_over.png", 16)
-    private val buttonDown: NinePatchDrawable = nine("ui/button_down.png", 16)
-    private val buttonChecked: NinePatchDrawable = nine("ui/button_checked.png", 16)
-    private val buttonDisabled: NinePatchDrawable = nine("ui/button_disabled.png", 16)
+    private val officialButtonNine: NinePatchDrawable? =
+        optionalTexture("hoi4_gfx/button_official.png")?.let {
+            NinePatchDrawable(NinePatch(it, 12, 12, 12, 12))
+        }
+    private val buttonUp: NinePatchDrawable = officialButtonNine ?: nine("ui/button_up.png", 16)
+    private val buttonOver: NinePatchDrawable = officialButtonNine ?: nine("ui/button_over.png", 16)
+    private val buttonDown: NinePatchDrawable = officialButtonNine ?: nine("ui/button_down.png", 16)
+    private val buttonChecked: NinePatchDrawable = officialButtonNine ?: nine("ui/button_checked.png", 16)
+    private val buttonDisabled: NinePatchDrawable = officialButtonNine ?: nine("ui/button_disabled.png", 16)
 
     // ---- 地图、图标、菜单背景
     val oceanTexture: Texture = loadTexture("map/ocean.png")
@@ -126,6 +130,7 @@ class UiKit(val fonts: Fonts) {
     val officialSelectDateBg: Drawable? = optionalDrawable("hoi4_gfx/select_date_bg.png")
     val officialSelectDate1936: Drawable? = optionalDrawable("hoi4_gfx/select_date_1936.png")
     val officialSelectDate1939: Drawable? = optionalDrawable("hoi4_gfx/select_date_1939.png")
+    val officialCountrySelectBg: Drawable? = optionalDrawable("hoi4_gfx/country_selection_bg.png")
     val officialBottomBarDrawable: Drawable? = optionalTexture("hoi4_gfx/bottom_bar.png")?.let {
         NinePatchDrawable(NinePatch(it, 16, 16, 16, 16))
     }

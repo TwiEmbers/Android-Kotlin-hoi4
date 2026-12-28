@@ -188,7 +188,7 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         // 国家选择面板
         selectGroup.setSize(1280f, 720f)
         root.addActor(selectGroup)
-        val selectBg = Image(ui.panelNine)
+        val selectBg = Image(ui.officialCountrySelectBg ?: ui.panelNine)
         selectBg.touchable = Touchable.enabled
         selectGroup.addActor(selectBg)
         val selectTitle = Label("官方世界 · 选择国家", ui.labelStyle(fonts.ui, ui.accent))
@@ -392,7 +392,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val imgW = mapImage.width
         val imgH = mapImage.height
         val minW = stage.viewport.worldWidth * 0.35f
-        val maxW = stage.viewport.worldWidth * 12f
+        // 官方地图源是 4096 宽，限制放大倍率避免过度拉伸导致模糊
+        val maxW = stage.viewport.worldWidth * 6f
         val newW = (imgW * factor).coerceIn(minW, maxW)
         val newH = newW / mapAspect
         val fx = ((sx - imgX) / imgW).coerceIn(0f, 1f)
@@ -523,14 +524,14 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             if (!viewReady) resetMapFit()
             selectGroup.setBounds(0f, 0f, W, H)
             selectGroup.isVisible = true
-            val panelW = 430f
-            val panelH = 300f
+            val panelW = 480f
+            val panelH = 285f
             val px = 34f + safe[0]
             val py = H - safe[2] - 70f - panelH
             (selectGroup.findActor<Image>("bg"))?.setBounds(px, py, panelW, panelH)
             (selectGroup.findActor<Label>("title"))?.setBounds(px + 20f, py + panelH - 48f, panelW - 40f, 36f)
-            countryLabel.setBounds(px + 24f, py + 130f, panelW - 48f, 112f)
-            selectHint.setBounds(px + 24f, py + 102f, panelW - 48f, 24f)
+            countryLabel.setBounds(px + 24f, py + 130f, panelW - 48f, 100f)
+            selectHint.setBounds(px + 24f, py + 100f, panelW - 48f, 24f)
             randomButton.setBounds(px + 24f, py + 54f, 126f, 40f)
             randomMajorButton.setBounds(px + 160f, py + 54f, 180f, 40f)
             startButton.setBounds(px + 24f, py + 12f, panelW - 48f, 36f)

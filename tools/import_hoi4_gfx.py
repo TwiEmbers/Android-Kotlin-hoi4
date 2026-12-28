@@ -30,6 +30,9 @@ FILES = {
     "select_date_1936.dds": ("select_date_1936.png", None),
     "select_date_1939.dds": ("select_date_1939.png", None),
     "main_screens_bottom.dds": ("bottom_bar.png", None),
+    "frontend_panel_button_center.dds": ("button_official.png", None),
+    "country_selection_bg.dds": ("country_selection_bg.png", None),
+    "country_selection_minor_entry.dds": ("country_selection_entry.png", None),
 }
 
 
