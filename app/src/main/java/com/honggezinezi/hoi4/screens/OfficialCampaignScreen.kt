@@ -470,8 +470,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         val imgW = mapImage.width
         val imgH = mapImage.height
         val minW = stage.viewport.worldWidth * 0.35f
-        // 官方地图源是 4096 宽，限制放大倍率避免过度拉伸导致模糊
-        val maxW = stage.viewport.worldWidth * 6f
+        // 官方地图原生 5632 宽；限制到 5 倍，接近原图分辨率避免拉伸模糊
+        val maxW = stage.viewport.worldWidth * 5f
         val newW = (imgW * factor).coerceIn(minW, maxW)
         val newH = newW / mapAspect
         val fx = ((sx - imgX) / imgW).coerceIn(0f, 1f)

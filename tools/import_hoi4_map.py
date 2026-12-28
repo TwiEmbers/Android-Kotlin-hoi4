@@ -168,6 +168,8 @@ def main():
     ap.add_argument("--loc-dir", default="")
     ap.add_argument("--assets-dir", default="")
     ap.add_argument("--game-width", type=int, default=2048)
+    ap.add_argument("--lookup-width", type=int, default=0,
+                    help="省份查找图宽度；0 表示与 game-width 相同")
     args = ap.parse_args()
 
     defs = load_definitions(os.path.join(args.map_dir, "definition.csv"))
@@ -290,7 +292,9 @@ def main():
         lookup[:, :, 0] = (ids & 255).astype(np.uint8)
         lookup[:, :, 1] = ((ids >> 8) & 255).astype(np.uint8)
         lookup[:, :, 2] = 255
-        Image.fromarray(lookup, "RGB").resize((gw, gh), Image.NEAREST).save(
+        lw = args.lookup_width or gw
+        lh = max(1, int(H * lw / W))
+        Image.fromarray(lookup, "RGB").resize((lw, lh), Image.NEAREST).save(
             os.path.join(args.assets_dir, "lookup.png"), optimize=True
         )
         with gzip.open(os.path.join(args.assets_dir, "provinces.tsv.gz"), "wt",
