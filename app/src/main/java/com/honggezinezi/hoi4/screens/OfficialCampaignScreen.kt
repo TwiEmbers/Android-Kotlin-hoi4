@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.honggezinezi.hoi4.Hoi4Game
 import com.honggezinezi.hoi4.SafeArea
@@ -55,8 +56,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private val selectGroup = Group()
     private val countryLabel: Label
     private val selectHint: Label
-    private val prevButton: TextButton
-    private val nextButton: TextButton
+    private val randomButton: TextButton
+    private val randomMajorButton: TextButton
     private val startButton: TextButton
 
     private var mapAspect = 2048f / 744f
@@ -70,7 +71,9 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private var tickAccumulator = 0f
 
     private val countryTags = world.owners.sortedBy { world.countryName(it) }
-    private var countryIndex = countryTags.indexOf("GER").let { if (it >= 0) it else 0 }
+    private val majorTags = countryTags.filter { (world.countries[it]?.stateCount ?: 0) >= 20 }
+    private val rng = java.util.Random()
+    private var selectedCountryTag: String? = null
 
     init {
         val worldTexture = Texture(Gdx.files.internal("hoi4_map/world.png")).apply {
@@ -194,22 +197,22 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         countryLabel = Label("", ui.labelStyle(fonts.ui, ui.text))
         countryLabel.setAlignment(Align.center)
         selectGroup.addActor(countryLabel)
-        selectHint = Label("共 90 个有领土国家；进入后可查看全部 1,081 个州", ui.labelStyle(fonts.tiny, ui.muted))
+        selectHint = Label("点击地图上的国家选择；可拖动、缩放地图", ui.labelStyle(fonts.tiny, ui.muted))
         selectHint.setAlignment(Align.center)
         selectGroup.addActor(selectHint)
-        prevButton = TextButton("上一个", ui.tinyButton)
-        nextButton = TextButton("下一个", ui.tinyButton)
+        randomButton = TextButton("随机国家", ui.tinyButton)
+        randomMajorButton = TextButton("随机主要国家", ui.tinyButton)
         startButton = TextButton("开始战役", ui.normalButton)
-        prevButton.addListener(object : ClickListener() {
+        randomButton.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.sounds.play("click")
-                cycleCountry(-1)
+                randomCountry(false)
             }
         })
-        nextButton.addListener(object : ClickListener() {
+        randomMajorButton.addListener(object : ClickListener() {
             override fun clicked(event: InputEvent?, x: Float, y: Float) {
                 game.sounds.play("click")
-                cycleCountry(1)
+                randomCountry(true)
             }
         })
         startButton.addListener(object : ClickListener() {
@@ -218,8 +221,8 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
                 startCampaign()
             }
         })
-        selectGroup.addActor(prevButton)
-        selectGroup.addActor(nextButton)
+        selectGroup.addActor(randomButton)
+        selectGroup.addActor(randomMajorButton)
         selectGroup.addActor(startButton)
         // 保存选择面板的位置供 layoutHud 使用
         selectBg.name = "bg"
@@ -229,15 +232,37 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             var lastX = 0f
             var lastY = 0f
             var moved = 0f
+            var pinchDist = 0f
+            var lastTapTime = 0L
+            var lastTapX = 0f
+            var lastTapY = 0f
+
+            private fun pointerWorld(index: Int): Vector2 {
+                val v = Vector2(Gdx.input.getX(index).toFloat(), Gdx.input.getY(index).toFloat())
+                stage.screenToStageCoordinates(v)
+                return v
+            }
 
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int): Boolean {
                 lastX = event?.stageX ?: x
                 lastY = event?.stageY ?: y
                 moved = 0f
+                pinchDist = 0f
                 return true
             }
 
             override fun touchDragged(event: InputEvent?, x: Float, y: Float, pointer: Int) {
+                if (Gdx.input.isTouched(0) && Gdx.input.isTouched(1)) {
+                    val p0 = pointerWorld(0)
+                    val p1 = pointerWorld(1)
+                    val dist = kotlin.math.hypot(p0.x - p1.x, p0.y - p1.y)
+                    if (pinchDist > 0f) {
+                        zoomAt((p0.x + p1.x) / 2f, (p0.y + p1.y) / 2f, dist / pinchDist)
+                    }
+                    pinchDist = dist
+                    moved = 999f
+                    return
+                }
                 val sx = event?.stageX ?: x
                 val sy = event?.stageY ?: y
                 val dx = sx - lastX
@@ -251,41 +276,68 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
             }
 
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
-                if (moved < 10f) pick(event?.stageX ?: x, event?.stageY ?: y)
+                pinchDist = 0f
+                if (moved >= 10f) return
+                val sx = event?.stageX ?: x
+                val sy = event?.stageY ?: y
+                val now = System.currentTimeMillis()
+                if (now - lastTapTime in 0L..320L &&
+                    abs(sx - lastTapX) < 64f && abs(sy - lastTapY) < 64f
+                ) {
+                    zoomAt(sx, sy, 1.6f)
+                    lastTapTime = 0L
+                } else {
+                    lastTapTime = now
+                    lastTapX = sx
+                    lastTapY = sy
+                    pick(sx, sy)
+                }
             }
         })
-        updateCountryLabel()
+        updateSelectionPanel()
     }
 
-    private fun cycleCountry(delta: Int) {
-        if (countryTags.isEmpty()) return
-        countryIndex = (countryIndex + delta + countryTags.size) % countryTags.size
-        updateCountryLabel()
+    private fun randomCountry(majorOnly: Boolean) {
+        val pool = if (majorOnly) majorTags else countryTags
+        if (pool.isEmpty()) return
+        val tag = pool[rng.nextInt(pool.size)]
+        selectedCountryTag = tag
+        selectedState = world.countries[tag]?.capitalState ?: -1
+        marker.isVisible = false
+        updateSelectionPanel()
+        updateHud()
     }
 
-    private fun updateCountryLabel() {
-        if (countryTags.isEmpty()) {
-            countryLabel.setText("没有可玩国家")
+    private fun updateSelectionPanel() {
+        val tag = selectedCountryTag
+        startButton.isDisabled = tag == null
+        if (tag == null) {
+            countryLabel.setText("未选择国家\n点击地图上的国家，或使用随机按钮")
             return
         }
-        val tag = countryTags[countryIndex]
+        val country = world.countries[tag]
         val states = world.states.values.count { it.owner == tag }
-        countryLabel.setText("${world.countryName(tag)}（$tag）\n拥有 $states 个州，${countryIndex + 1}/${countryTags.size}")
+        val major = if (states >= 20) "主要国家" else "次要国家"
+        countryLabel.setText(
+            "${world.countryName(tag)}（$tag）\n$major · $states 个州\n" +
+                "首都：${stateOf(country?.capitalState ?: 0)}"
+        )
     }
 
     private fun startCampaign() {
-        if (countryTags.isEmpty() || started) return
-        val tag = countryTags[countryIndex]
+        val tag = selectedCountryTag ?: return
+        if (started) return
         campaign = OfficialCampaign(world, tag)
         started = true
         selectGroup.isVisible = false
         selectedState = world.countries[tag]?.capitalState ?: -1
+        marker.isVisible = false
         actionMode = false
         if (selectedState >= 0) {
             campaign?.lastMessage = "已选择 ${stateOf(selectedState)}，点击地图上的州进行操作"
         }
         resetMapFit()
-        updateHud()
+        layoutHud()
     }
 
     private fun stateOf(stateId: Int): String {
@@ -359,8 +411,6 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     }
 
     private fun pick(sx: Float, sy: Float) {
-        if (!started) return
-        val c = campaign ?: return
         val imgX = mapImage.x
         val imgY = mapImage.y
         val imgW = mapImage.width
@@ -378,6 +428,16 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         markerV = v
         marker.isVisible = true
         updateMarker()
+        if (!started) {
+            val owner = world.states[stateId]?.owner ?: ""
+            if (owner.isEmpty()) return
+            selectedCountryTag = owner
+            selectedState = stateId
+            updateSelectionPanel()
+            updateHud()
+            return
+        }
+        val c = campaign ?: return
 
         if (actionMode && selectedState >= 0 && stateId != selectedState &&
             c.neighbors(selectedState).contains(stateId)
@@ -395,8 +455,13 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
     private fun updateHud() {
         val c = campaign
         if (!started || c == null) {
-            topLabel.setText("官方世界 · 全部 1,081 州 / 90 个有领土国家")
-            infoLabel.setText("选择国家后开始战役；进入后可拖动、缩放地图并点击州进行操作。")
+            topLabel.setText("官方世界 · 选择国家（1936）")
+            infoLabel.setText(
+                if (selectedCountryTag == null)
+                    "点击地图上的国家选择；也可以使用随机国家 / 随机主要国家。"
+                else
+                    "已选择 ${world.countryName(selectedCountryTag!!)}；点击「开始战役」进入世界。"
+            )
             return
         }
         topLabel.setText(
@@ -449,26 +514,26 @@ class OfficialCampaignScreen(private val game: Hoi4Game) : ScreenAdapter() {
         zoomResetButton.setBounds(W - safe[1] - 78f, bottomH + 10f, 66f, 38f)
         recruitButton.isVisible = started
         actionButton.isVisible = started
-        zoomOutButton.isVisible = started
-        zoomInButton.isVisible = started
-        zoomResetButton.isVisible = started
+        zoomOutButton.isVisible = true
+        zoomInButton.isVisible = true
+        zoomResetButton.isVisible = true
         infoLabel.setBounds(safe[0] + 14f, 12f, W - safe[0] - safe[1] - 28f, bottomH - 24f)
 
         if (!started) {
             if (!viewReady) resetMapFit()
             selectGroup.setBounds(0f, 0f, W, H)
             selectGroup.isVisible = true
-            val panelW = 560f
-            val panelH = 280f
-            val px = (W - panelW) / 2f
-            val py = (H - panelH) / 2f + 20f
+            val panelW = 430f
+            val panelH = 300f
+            val px = 34f + safe[0]
+            val py = H - safe[2] - 70f - panelH
             (selectGroup.findActor<Image>("bg"))?.setBounds(px, py, panelW, panelH)
-            (selectGroup.findActor<Label>("title"))?.setBounds(px + 20f, py + panelH - 56f, panelW - 40f, 40f)
-            countryLabel.setBounds(px + 30f, py + 120f, panelW - 60f, 90f)
-            selectHint.setBounds(px + 30f, py + 86f, panelW - 60f, 26f)
-            prevButton.setBounds(px + 60f, py + 24f, 120f, 44f)
-            nextButton.setBounds(px + 200f, py + 24f, 120f, 44f)
-            startButton.setBounds(px + 350f, py + 24f, 150f, 44f)
+            (selectGroup.findActor<Label>("title"))?.setBounds(px + 20f, py + panelH - 48f, panelW - 40f, 36f)
+            countryLabel.setBounds(px + 24f, py + 130f, panelW - 48f, 112f)
+            selectHint.setBounds(px + 24f, py + 102f, panelW - 48f, 24f)
+            randomButton.setBounds(px + 24f, py + 54f, 126f, 40f)
+            randomMajorButton.setBounds(px + 160f, py + 54f, 180f, 40f)
+            startButton.setBounds(px + 24f, py + 12f, panelW - 48f, 36f)
         } else {
             selectGroup.isVisible = false
             if (!viewReady) resetMapFit()
